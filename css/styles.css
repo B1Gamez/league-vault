@@ -227,7 +227,7 @@ th.sticky-col { z-index: 2; }
 /* ---------- Bracket ---------- */
 .bracket-scroll { overflow-x: auto; padding-bottom: 8px; -webkit-overflow-scrolling: touch; }
 .bracket { display: flex; gap: 28px; min-width: min-content; }
-.round { display: flex; flex-direction: column; min-width: 230px; width: 230px; }
+.round { display: flex; flex-direction: column; min-width: 260px; width: 260px; }
 .round-title { font-size: .72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
 .round-matches { display: flex; flex-direction: column; justify-content: space-around; flex: 1; gap: 14px; }
 .bmatch { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; position: relative; }
@@ -241,6 +241,8 @@ th.sticky-col { z-index: 2; }
 .bslot.lose .who { opacity: .6; }
 .bslot.tbd { color: var(--muted); font-style: italic; font-size: .85rem; }
 .round.champ .bmatch { border-color: var(--gold); }
+.bracket.toilet .round.champ .bmatch { border-color: var(--bronze); }
+.bflag { margin-right: 6px; }
 
 /* ---------- Seed heatmap / odds ---------- */
 .odds td.pct { text-align: right; font-weight: 600; }
@@ -368,6 +370,50 @@ th.sticky-col { z-index: 2; }
   .lu-n { font-size: .8rem; }
   .lu-row { grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr); }
 }
+
+/* ---------- End-of-season spotlight ---------- */
+.spotlight { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 14px; margin-bottom: 8px; }
+.spot { position: relative; overflow: hidden; border-radius: 18px; padding: 20px; border: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px; }
+.spot.champ {
+  background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--gold) 38%, transparent), transparent 60%),
+              linear-gradient(160deg, color-mix(in srgb, var(--gold) 14%, var(--surface)), var(--surface));
+  border-color: color-mix(in srgb, var(--gold) 60%, var(--border));
+}
+.spot.loser {
+  background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--bronze) 32%, transparent), transparent 60%),
+              linear-gradient(200deg, color-mix(in srgb, #6b4f2a 18%, var(--surface)), var(--surface));
+  border-color: color-mix(in srgb, var(--bronze) 50%, var(--border));
+}
+.spot-tag { font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.spot.champ .spot-tag { color: var(--gold); }
+.spot.loser .spot-tag { color: var(--bronze); }
+.spot-who { display: flex; align-items: center; gap: 16px; position: relative; z-index: 1; }
+.spot-av { position: relative; flex: none; }
+.spot-av .av { width: 84px; height: 84px; font-size: 1.6rem; }
+.spot.champ .spot-av .av { box-shadow: 0 0 0 3px var(--gold), 0 0 26px color-mix(in srgb, var(--gold) 55%, transparent); }
+.spot.loser .spot-av .av { box-shadow: 0 0 0 3px var(--bronze); filter: saturate(.6); }
+.spot-badge { position: absolute; font-size: 2rem; line-height: 1; }
+.spot.champ .spot-badge { top: -22px; left: 50%; transform: translateX(-50%) rotate(-8deg); animation: crown 2.6s ease-in-out infinite; }
+.spot.loser .spot-badge { bottom: -6px; right: -10px; font-size: 1.7rem; }
+.spot-name { display: block; font-size: 1.5rem; font-weight: 800; color: var(--text); line-height: 1.15; overflow-wrap: anywhere; }
+.spot-name:hover { text-decoration: none; }
+.spot-owner { color: var(--muted); font-weight: 600; }
+.spot-head { margin: 0; font-size: 1.05rem; font-weight: 700; position: relative; z-index: 1; }
+.spot-facts { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: .9rem; position: relative; z-index: 1; }
+.spot-link { font-weight: 700; position: relative; z-index: 1; margin-top: auto; }
+.confetti { position: absolute; inset: 0; pointer-events: none; z-index: 0; opacity: .6; }
+.confetti i { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; opacity: .85; animation: fall linear infinite; }
+.flies { position: absolute; top: 14px; right: 18px; pointer-events: none; }
+.flies span { position: absolute; font-size: 1.1rem; animation: buzz 3.2s ease-in-out infinite; }
+.flies span:nth-child(2) { animation-duration: 2.4s; animation-delay: -1.1s; right: 26px; top: 18px; }
+@keyframes fall { 0% { transform: translateY(0) rotate(0); } 100% { transform: translateY(520px) rotate(540deg); } }
+@keyframes crown { 0%, 100% { transform: translateX(-50%) rotate(-8deg) translateY(0); } 50% { transform: translateX(-50%) rotate(6deg) translateY(-4px); } }
+@keyframes buzz { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-14px, 8px); } 50% { transform: translate(6px, 16px); } 75% { transform: translate(12px, -4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .confetti, .flies { display: none; }
+  .spot.champ .spot-badge { animation: none; }
+}
+.po-home .bracket-scroll { margin-bottom: 4px; }
 
 /* ---------- Recap ---------- */
 .recap p { margin: 10px 0 0; line-height: 1.6; }

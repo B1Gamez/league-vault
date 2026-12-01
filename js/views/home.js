@@ -4,6 +4,9 @@ import { memo, seasonStandings, careerStats, h2hTable, ownerOf, regularSeasonDon
 import { weekAlerts, latestFinalWeek, matchupTags } from '../alerts.js';
 import { alertList } from './weekly.js';
 import { clinchMap, withClinch, isEliminated, clinchLegend } from '../clinch.js';
+import { inPlayoffs, playoffsSection, spotlightSection } from './spotlight.js';
+import { loadPlayers } from '../extras.js';
+import { loadConfig } from '../content.js';
 
 export function seriesText(model, a, b, rec) {
   if (!rec || rec.w + rec.l + rec.t === 0) return 'First meeting';
@@ -30,9 +33,18 @@ function matchupCard(model, season, week, [x, y], h2h) {
   </div>`;
 }
 
-export function homeView(ctx) {
+export async function homeView(ctx, _params, query = {}) {
   const { model } = ctx;
   const cur = model.current;
+  // End-of-season sections. `#/?preview=2025` (and `&stage=playoffs`) shows them for a past season.
+  const preview = query.preview ? model.season(query.preview) : null;
+  const focus = preview ?? cur;
+  let banner = '';
+  if (preview && query.stage === 'playoffs') banner = playoffsSection(model, preview);
+  else if (focus.championRid != null) {
+    const [players, config] = await Promise.all([loadPlayers(model).catch(() => null), loadConfig()]);
+    banner = spotlightSection(model, focus, players, config);
+  } else if (inPlayoffs(cur)) banner = playoffsSection(model, cur);
   const h2h = memo(model, 'h2h:rp', () => h2hTable(model, ['regular', 'playoff']));
   const career = memo(model, 'career', () => careerStats(model));
   const champSeason = [...model.seasons].reverse().find((s) => s.championRid != null);
@@ -77,7 +89,9 @@ export function homeView(ctx) {
         </div>
       </div>
 
-      <div class="grid grid-tiles">${tiles}</div>
+      ${banner}
+
+      <div class="grid grid-tiles ${banner ? 'section' : ''}">${tiles}</div>
 
       ${lastWk
         ? html`<section class="section card">

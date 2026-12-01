@@ -110,7 +110,7 @@ export function playoffsView(ctx, [yearParam]) {
     </section>`);
     const losers = actualBracket(season, 'losers');
     if (losers.rounds.length) {
-      parts.push(html`<section class="section"><details><summary class="muted" style="cursor:pointer;font-weight:600">Consolation bracket</summary><div style="margin-top:12px">${renderBracket(model, season, losers)}</div></details></section>`);
+      parts.push(html`<section class="section"><details><summary class="muted" style="cursor:pointer;font-weight:600">${losers.toilet ? '🚽 Toilet bowl' : 'Consolation bracket'}</summary><div style="margin-top:12px">${renderBracket(model, season, losers)}</div></details></section>`);
     }
   } else if (!season.started) {
     parts.push(empty(`Playoff odds appear once Week 1 of ${season.year} is final.`));
