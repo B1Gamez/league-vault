@@ -47,17 +47,66 @@ export async function findLeaguesForUser(username, season) {
   return (leagues || []).map((l) => ({ id: l.league_id, name: l.name, season: l.season, avatar: avatarUrl(l.avatar), teams: l.total_rosters }));
 }
 
+const getLeague = (id) => sleeper(`/league/${id}`, { ttl: 30 * MIN, permanent: (v) => v?.status === 'complete' });
+
+/**
+ * Sleeper gives a league a new ID every time it renews, and a league only links
+ * backward (previous_league_id). To move forward, look through a few managers'
+ * leagues for next season and find the one that renewed from this league.
+ */
+async function findRenewal(lg) {
+  const next = Number(lg.season) + 1;
+  const users = await sleeper(`/league/${lg.league_id}/users`, {
+    ttl: 6 * 60 * MIN,
+    permanent: lg.status === 'complete',
+    transform: (us) => (us || []).map(stripUser),
+  });
+  for (const u of users.slice(0, 3)) {
+    let leagues;
+    try {
+      leagues = await sleeper(`/user/${u.id}/leagues/nfl/${next}`, {
+        ttl: 6 * 60 * MIN,
+        transform: (ls) => (ls || []).map((l) => ({ id: l.league_id, prev: l.previous_league_id })),
+      });
+    } catch {
+      continue;
+    }
+    const hit = leagues.find((l) => l.prev === lg.league_id);
+    if (hit) return hit.id;
+  }
+  return null;
+}
+
+/** Follow renewals forward to the league's newest season. */
+async function newestLeagueId(id, state, onProgress) {
+  const newestSeason = Math.max(Number(state.season) || 0, Number(state.league_create_season) || 0);
+  let lg = await getLeague(id);
+  const seen = new Set([id]);
+  while (lg && Number(lg.season) < newestSeason) {
+    onProgress(`Checking for the ${Number(lg.season) + 1} season…`);
+    const nextId = await findRenewal(lg).catch(() => null);
+    if (!nextId || seen.has(nextId)) break;
+    seen.add(nextId);
+    const nextLg = await getLeague(nextId);
+    if (!nextLg) break;
+    id = nextId;
+    lg = nextLg;
+  }
+  return id;
+}
+
 export async function loadLeague(leagueId, onProgress = () => {}) {
   onProgress('Checking the NFL calendar…');
   const state = await loadNflState();
 
   const chain = [];
   const seen = new Set();
-  let id = String(leagueId).trim();
+  let id = await newestLeagueId(String(leagueId).trim(), state, onProgress);
+  const newestId = id;
   while (id && id !== '0' && !seen.has(id) && chain.length < 40) {
     seen.add(id);
     onProgress(`Tracing league history… (${chain.length + 1} season${chain.length ? 's' : ''})`);
-    const lg = await sleeper(`/league/${id}`, { ttl: 30 * MIN, permanent: (v) => v?.status === 'complete' });
+    const lg = await getLeague(id);
     if (!lg) {
       if (!chain.length) throw new Error(`No Sleeper league found with ID ${leagueId}.`);
       break;
@@ -72,7 +121,9 @@ export async function loadLeague(leagueId, onProgress = () => {}) {
     onProgress(`Loading ${lg.season} season (${i + 1} of ${chain.length})…`);
     raw.push(await fetchSeason(lg));
   }
-  return buildModel(String(leagueId), raw, state);
+  const model = buildModel(newestId, raw, state);
+  model.configuredLeagueId = String(leagueId);
+  return model;
 }
 
 async function fetchSeason(lg) {
@@ -281,7 +332,11 @@ function buildModel(leagueId, raw, state) {
     return season;
   });
 
-  const current = seasons[seasons.length - 1];
+  // Pages default to the newest season with games played, so a freshly renewed
+  // (pre-draft) league doesn't blank out standings and odds during the offseason.
+  const newest = seasons[seasons.length - 1];
+  const current =
+    newest?.started || newest?.status === 'in_season' ? newest : [...seasons].reverse().find((s) => s.started) ?? newest;
   let liveWeek = null;
   if (
     current &&

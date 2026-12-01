@@ -55,6 +55,7 @@ These files live in the repository, so edit them on GitHub and the site updates 
 - **Bench points:** the best lineup that could have been started from the team's own roster that week, respecting its lineup slots (flex and superflex included), minus what it actually scored.
 - **Power rankings:** 50% season all-play win %, 30% all-play win % over the last 3 weeks, 20% actual win %.
 - **Playoff bracket:** Sleeper puts placement games inside the winners bracket, so the app traces the real path to the championship. Only those games count as playoff games.
+- **New seasons:** Sleeper gives a league a new ID every year. The app follows the chain back for history, and forward too: when a new season opens, it looks at a few managers' leagues for one that renewed from yours and switches to it. During the offseason, pages keep showing the last season that was played until the new one starts.
 - **Caching:** completed seasons are stored permanently in the browser's localStorage. Current-season data refreshes every 5 minutes, or right away with the ↻ button.
 
 ## Files

@@ -31,7 +31,7 @@ export function settingsView(ctx) {
               <input class="input" id="league-id" name="league" inputmode="numeric" placeholder="e.g. 1048276153128783872" value="${current || ''}" required>
               <button class="btn" type="submit">Load</button>
             </div>
-            <p class="note">In the Sleeper app or website, open your league → Settings (gear) → scroll to the bottom; the ID is also the long number in the league's web URL. Use the <strong>current</strong> season's league — older seasons are found automatically.</p>
+            <p class="note">In the Sleeper app or website, open your league → Settings (gear) → scroll to the bottom; the ID is also the long number in the league's web URL. Any season's league works: older seasons are found automatically, and the app follows the league to the next season when it renews.</p>
           </form>
         </section>
         ${current
