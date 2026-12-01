@@ -1,6 +1,8 @@
 import { html, fmt, table, teamCell, seasonSelect, heat, empty } from '../ui.js';
 import { memo, seasonStandings, regularSeasonDone } from '../stats.js';
 import { simulateSeason } from '../sim.js';
+import { lineChart } from '../charts.js';
+import { pairUp } from '../league.js';
 import { clinchMap, withClinch, isEliminated, clinchLegend } from '../clinch.js';
 import { actualBracket, projectedBracket, renderBracket } from '../bracket.js';
 
@@ -59,6 +61,35 @@ function oddsSection(model, season, sim) {
     </section>`;
 }
 
+/** Playoff odds as of the end of each regular-season week (2,000 sims per week). */
+function oddsHistory(model, season) {
+  return memo(model, `oddsHistory:${season.year}:${season.completedThrough}`, () => {
+    const last = Math.min(season.completedThrough, season.playoffStart - 1);
+    const weeks = [];
+    for (let w = 1; w <= last; w++) if (pairUp(season.weeks[w]).some(([a, b]) => a.p || b.p)) weeks.push(w);
+    const byRid = new Map([...season.rosters.keys()].map((rid) => [rid, []]));
+    for (const w of weeks) {
+      const sim = simulateSeason({ ...season, completedThrough: w, regularDone: w >= season.playoffStart - 1 }, 2000);
+      for (const t of sim.teams) byRid.get(t.rid)?.push(Math.round(t.playoffs * 1000) / 10);
+    }
+    return { weeks, byRid };
+  });
+}
+
+function oddsChart(model, season) {
+  const h = oddsHistory(model, season);
+  if (h.weeks.length < 2) return null;
+  const seeds = seasonStandings(season);
+  return lineChart({
+    title: 'Playoff odds by week',
+    desc: 'Each team’s chance of making the playoffs after every week. Tap teams to highlight them.',
+    xs: h.weeks,
+    series: seeds.map((r) => ({ key: r.rid, name: r.team.name, values: h.byRid.get(r.rid) })),
+    y: { min: 0, max: 100, ticks: [0, 25, 50, 75, 100], format: (v) => `${Math.round(v)}%` },
+    picked: seeds.slice(0, 4).map((r) => r.rid),
+  });
+}
+
 export function playoffsView(ctx, [yearParam]) {
   const { model } = ctx;
   const season = yearParam ? model.season(yearParam) : model.current;
@@ -98,5 +129,7 @@ export function playoffsView(ctx, [yearParam]) {
   } else {
     parts.push(empty('The regular season is over — Sleeper will publish the bracket shortly. Check back soon.'));
   }
-  return { title: `${season.year} Playoffs`, html: html`${parts}` };
+  const chart = season.started ? oddsChart(model, season) : null;
+  if (chart) parts.push(html`<div class="section">${chart.html}</div>`);
+  return { title: `${season.year} Playoffs`, html: html`${parts}`, mount: (el) => chart?.mount(el) };
 }

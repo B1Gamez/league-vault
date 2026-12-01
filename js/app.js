@@ -14,6 +14,7 @@ import { weeklyView } from './views/weekly.js';
 import { tradesView } from './views/trades.js';
 import { draftsView } from './views/drafts.js';
 import { leagueView } from './views/league.js';
+import { matchupView } from './views/matchup.js';
 import { loadConfig } from './content.js';
 
 const STORE_KEY = 'lv:leagueId';
@@ -27,13 +28,14 @@ const routes = [
   { re: /^\/trades$/, view: tradesView, tab: 'trades' },
   { re: /^\/drafts(?:\/(\d+))?$/, view: draftsView, tab: 'drafts' },
   { re: /^\/league$/, view: leagueView, tab: 'league' },
+  { re: /^\/matchup\/(\d{4})\/(\d{1,2})\/(\d+)$/, view: matchupView, tab: 'weekly' },
   { re: /^\/h2h$/, view: h2hView, tab: 'h2h' },
   { re: /^\/h2h\/([^/]+)\/([^/]+)$/, view: h2hDetailView, tab: 'h2h' },
   { re: /^\/records$/, view: recordsView, tab: 'records' },
   { re: /^\/history$/, view: historyView, tab: 'history' },
   { re: /^\/managers$/, view: managersView, tab: 'managers' },
   { re: /^\/manager\/([^/]+)$/, view: managerView, tab: 'managers' },
-  { re: /^\/settings$/, view: settingsView, tab: null, noData: true },
+  { re: /^\/settings$/, view: settingsView, tab: 'settings', noData: true },
 ];
 
 const ctx = {
@@ -100,7 +102,28 @@ function paintHeader() {
   }
 }
 
+const MORE_TABS = new Set(['h2h', 'records', 'trades', 'drafts', 'history', 'managers', 'league', 'settings']);
+const moreSheet = document.getElementById('more-sheet');
+const moreBtn = document.getElementById('more-btn');
+function setMore(open) {
+  moreSheet.hidden = !open;
+  moreBtn.setAttribute('aria-expanded', String(open));
+  if (open) moreSheet.querySelector('a')?.focus();
+}
+moreBtn.addEventListener('click', () => setMore(moreSheet.hidden));
+moreSheet.addEventListener('click', (e) => {
+  if (e.target.closest('[data-close]') || e.target.closest('a')) setMore(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !moreSheet.hidden) {
+    setMore(false);
+    moreBtn.focus();
+  }
+});
+
 function setTab(tab) {
+  for (const a of document.querySelectorAll('#bottom-nav a, #more-sheet a')) a.classList.toggle('active', a.dataset.tab === tab);
+  moreBtn.classList.toggle('active', MORE_TABS.has(tab));
   for (const a of document.querySelectorAll('#tabs a')) {
     const on = a.dataset.tab === tab;
     a.classList.toggle('active', on);

@@ -21,12 +21,12 @@ function matchupCard(model, season, week, [x, y], h2h) {
   const rec = h2h.get(ta.owner)?.get(tb.owner);
   const last = rec?.games.at(-1);
   const live = x.p > 0 || y.p > 0;
-  const tags = matchupTags(model, season, x.r, y.r);
+  const tags = matchupTags(model, season, x.r, y.r, week);
   return html`<div class="matchup">
     ${tags.length ? html`<div class="mu-tags">${tags.map((t) => html`<span class="tag"><span aria-hidden="true">${t.icon}</span> ${t.label}</span>`)}</div>` : ''}
     <div class="mu-team ${live && x.p > y.p ? 'lead' : ''}">${teamCell(model, season, x.r)}<span class="mu-pts">${live ? fmt.pts(x.p) : ''}</span></div>
     <div class="mu-team ${live && y.p > x.p ? 'lead' : ''}">${teamCell(model, season, y.r)}<span class="mu-pts">${live ? fmt.pts(y.p) : ''}</span></div>
-    <a class="mu-foot" href="#/h2h/${encodeURIComponent(ta.owner)}/${encodeURIComponent(tb.owner)}">${seriesText(model, ta.owner, tb.owner, rec)}${last ? ` · Last met ${last.year} Wk ${last.week}` : ''} →</a>
+    <div class="mu-foot mu-links"><a href="#/h2h/${encodeURIComponent(ta.owner)}/${encodeURIComponent(tb.owner)}">${seriesText(model, ta.owner, tb.owner, rec)}${last ? ` · Last met ${last.year} Wk ${last.week}` : ''}</a><a href="#/matchup/${season.year}/${week}/${x.r}" class="nowrap">Lineups →</a></div>
   </div>`;
 }
 

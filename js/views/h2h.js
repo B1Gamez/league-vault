@@ -107,7 +107,7 @@ export function h2hDetailView(ctx, [a, b], query) {
   const seg = segmented(Object.entries(TYPES).map(([k, v]) => ({ label: v.label, href: `#/h2h/${a}/${b}?type=${k}`, active: k === key })));
 
   const cols = [
-    { label: 'Season', value: (s) => s.g.year * 100 + s.g.week, render: (s) => html`${s.g.year} · Wk ${s.g.week}` },
+    { label: 'Season', value: (s) => s.g.year * 100 + s.g.week, render: (s) => html`<a href="#/matchup/${s.g.year}/${s.g.week}/${s.rid}">${s.g.year} · Wk ${s.g.week}</a>` },
     { label: 'Type', value: (s) => s.g.type, render: (s) => (s.g.type === 'playoff' ? html`<span class="badge playoff">Playoffs</span>` : 'Regular') },
     { label: oa.name, value: (s) => s.pts, render: (s) => html`<span class="${s.pts > s.opp ? 'good' : ''}">${fmt.pts(s.pts)}</span>`, cls: 'num' },
     { label: ob.name, value: (s) => s.opp, render: (s) => html`<span class="${s.opp > s.pts ? 'good' : ''}">${fmt.pts(s.opp)}</span>`, cls: 'num' },

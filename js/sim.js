@@ -202,3 +202,40 @@ export function simulateSeason(season, sims = 10000) {
   teams.sort((a, b) => a.avgSeed - b.avgSeed);
   return { sims, N, P, byes, toilet, hasDivs, done, regEnd, unknownWeeks, nextWeek: next?.week ?? null, remaining: weeks.length, teams };
 }
+
+function normCdf(z) {
+  // Abramowitz–Stegun approximation of the standard normal CDF.
+  const t = 1 / (1 + 0.2316419 * Math.abs(z));
+  const d = 0.3989423 * Math.exp((-z * z) / 2);
+  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return z > 0 ? 1 - p : p;
+}
+
+/**
+ * Pre-game win probability for roster a vs roster b in a given week, using each
+ * team's scores from earlier weeks (regressed toward the league average).
+ */
+export function pregameWinProb(season, a, b, week) {
+  const scores = new Map();
+  const all = [];
+  for (let w = 1; w < week && w < season.weeks.length; w++) {
+    for (const e of season.weeks[w] || []) {
+      if (e.m == null || !e.p) continue;
+      if (!scores.has(e.r)) scores.set(e.r, []);
+      scores.get(e.r).push(e.p);
+      all.push(e.p);
+    }
+  }
+  const lgMu = all.length ? mean(all) : 115;
+  const lgVar = all.length > 5 ? variance(all) : 25 ** 2;
+  const model = (rid) => {
+    const s = scores.get(rid) || [];
+    const n = s.length;
+    const mu = ((n ? mean(s) * n : 0) + REGRESS_GAMES * lgMu) / (n + REGRESS_GAMES);
+    const v = ((n > 1 ? variance(s) : lgVar) * n + REGRESS_GAMES * lgVar) / (n + REGRESS_GAMES);
+    return { mu, v };
+  };
+  const A = model(a);
+  const B = model(b);
+  return { pA: normCdf((A.mu - B.mu) / Math.sqrt(A.v + B.v)), muA: A.mu, muB: B.mu };
+}

@@ -1,6 +1,45 @@
 import { html, fmt, table, teamCell, seasonSelect, empty } from '../ui.js';
 import { seasonStandings, seasonFinish } from '../stats.js';
 import { clinchMap, withClinch, isEliminated, clinchLegend } from '../clinch.js';
+import { lineChart } from '../charts.js';
+import { pairUp } from '../league.js';
+
+function seasonCharts(season, rows) {
+  const weeks = [];
+  for (let w = 1; w <= rows.weeksPlayed; w++) if (pairUp(season.weeks[w]).some(([a, b]) => a.p || b.p)) weeks.push(w);
+  if (weeks.length < 2) return [];
+  const picked = rows.slice(0, 4).map((r) => r.rid);
+  const ranks = new Map(rows.map((r) => [r.rid, []]));
+  for (const w of weeks) for (const r of seasonStandings(season, w)) ranks.get(r.rid)?.push(r.seed);
+  const scoreOf = (w, rid) => (season.weeks[w] || []).find((e) => e.r === rid && e.m != null)?.p ?? null;
+  const avg = weeks.map((w) => {
+    const ps = (season.weeks[w] || []).filter((e) => e.m != null).map((e) => e.p);
+    return ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : null;
+  });
+  const all = rows.flatMap((r) => weeks.map((w) => scoreOf(w, r.rid))).filter((v) => v != null);
+  const lo = Math.floor(Math.min(...all) / 20) * 20;
+  const hi = Math.ceil(Math.max(...all) / 20) * 20;
+  const N = rows.length;
+  return [
+    lineChart({
+      title: 'Standings race',
+      desc: `Where each team ranked after every week. #${season.playoffTeams} is the last playoff spot.`,
+      xs: weeks,
+      series: rows.map((r) => ({ key: r.rid, name: r.team.name, values: ranks.get(r.rid) })),
+      y: { min: 1, max: N, invert: true, ticks: [...new Set([1, season.playoffTeams, N])].sort((a, b) => a - b), format: (v) => `#${Math.round(v)}` },
+      picked,
+    }),
+    lineChart({
+      title: 'Weekly scores',
+      desc: 'Points scored each week. Dashed line = league average.',
+      xs: weeks,
+      series: rows.map((r) => ({ key: r.rid, name: r.team.name, values: weeks.map((w) => scoreOf(w, r.rid)) })),
+      y: { min: lo, max: hi, ticks: [lo, Math.round((lo + hi) / 2), hi], format: (v) => v.toFixed(v % 1 ? 1 : 0) },
+      reference: { name: 'League avg', values: avg },
+      picked,
+    }),
+  ];
+}
 
 const gbText = (gb) => (gb === 0 ? '—' : Number.isInteger(gb) ? String(gb) : gb.toFixed(1));
 
@@ -30,6 +69,7 @@ export function standingsView(ctx, [yearParam]) {
   const showFinish = season.regularDone && season.winners.length > 0;
   const through = rows.weeksPlayed;
   const cm = clinchMap(model, season);
+  const charts = through ? seasonCharts(season, rows) : [];
 
   const cols = [
     { label: 'Seed', value: (r) => r.seed, cls: 'num' },
@@ -86,6 +126,8 @@ export function standingsView(ctx, [yearParam]) {
           ${hasDiv ? html`${divisionTables(model, season, rows, cm)}<h2 class="section" style="margin-bottom:10px">Playoff seeding</h2>` : ''}
           ${table(cols, rows, { rowCls: (r) => [r.seed === season.playoffTeams ? 'cutline' : '', isEliminated(cm, r.rid) ? 'out' : ''].join(' ') })}
           ${clinchLegend(cm)}
+          ${charts.length ? html`<div class="grid section">${charts.map((c) => c.html)}</div>` : ''}
           <p class="note">${hasDiv ? html`Seeding: division leaders first (by record, then points for), then everyone else by record, then points for. ` : ''}<strong>All-play</strong> is each team's record if it had played every other team every week. <strong>Luck</strong> is actual wins minus the wins that all-play record predicts — positive means the schedule helped. Tap a column header to sort.</p>`}`,
+    mount: (el) => charts.forEach((c) => c.mount(el)),
   };
 }

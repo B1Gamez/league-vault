@@ -151,7 +151,7 @@ export function latestFinalWeek(model) {
 }
 
 /** Storyline tags for a matchup between two rosters in a season. */
-export function matchupTags(model, season, ridA, ridB) {
+export function matchupTags(model, season, ridA, ridB, week = Infinity) {
   const tags = [];
   const ta = season.rosters.get(ridA);
   const tb = season.rosters.get(ridB);
@@ -173,7 +173,8 @@ export function matchupTags(model, season, ridA, ridB) {
   const [a, b] = [ta.owner, tb.owner];
   if (rivalries.some((r) => (r.a === a && r.b === b) || (r.a === b && r.b === a))) tags.push({ icon: '🔥', label: 'Rivalry' });
   const rec = h2h.get(a)?.get(b);
-  const po = rec?.games.filter((g) => g.type === 'playoff') ?? [];
+  const prior = rec?.games.filter((g) => g.year < season.year || g.week < week) ?? [];
+  const po = prior.filter((g) => g.type === 'playoff');
   const final = po.find((g) => g.round != null && g.round === model.season(g.year)?.R);
   if (final) tags.push({ icon: '🏆', label: `Title-game rematch (${final.year})` });
   else if (po.length) tags.push({ icon: '⚔️', label: `Playoff rematch (${po.at(-1).year})` });
@@ -186,7 +187,7 @@ export function matchupTags(model, season, ridA, ridB) {
     if (sa <= 3 && sbb <= 3) tags.push({ icon: '👑', label: 'Top-3 showdown' });
     else if (Math.abs(sa - P) <= 2 && Math.abs(sbb - P) <= 2) tags.push({ icon: '🎯', label: 'Playoff bubble battle' });
   }
-  const earlier = rec?.games.filter((g) => g.year === season.year).at(-1);
+  const earlier = prior.filter((g) => g.year === season.year).at(-1);
   if (earlier) {
     const s = sideOf(earlier, a);
     const loser = s.pts < s.opp ? a : b;

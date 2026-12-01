@@ -3,6 +3,9 @@ import { memo } from '../stats.js';
 import { loadPlayers, playerName, playerPos } from '../extras.js';
 import { weekAwards, powerRankings, finalWeeks, seasonEfficiency } from '../weekly.js';
 import { weekAlerts } from '../alerts.js';
+import { pairUp } from '../league.js';
+import { weekRecap } from '../recap.js';
+import { drawRecapCard, shareCanvas } from '../shareCard.js';
 
 export function alertList(alerts, { limit = 99 } = {}) {
   if (!alerts.length) return html`<p class="muted" style="margin:0">No records fell this week.</p>`;
@@ -38,6 +41,7 @@ export async function weeklyView(ctx, [yearParam, weekParam]) {
   }
 
   const aw = weekAwards(season, week, players);
+  const recap = memo(model, `recap:${season.year}:${week}:${season.completedThrough}:${!!players}`, () => weekRecap(model, season, week, players));
   const alerts = memo(model, `alerts:${season.year}:${week}`, () => weekAlerts(model, season.year, week));
   const isReg = week < season.playoffStart;
   const power = isReg ? powerRankings(season, week) : [];
@@ -113,7 +117,21 @@ export async function weeklyView(ctx, [yearParam, weekParam]) {
         </div>
       </div>
 
-      <section class="card"><h3>📰 Record book</h3>${alertList(alerts)}</section>
+      ${recap
+        ? html`<section class="card recap">
+            <div class="section-head" style="margin-bottom:6px"><h3 style="margin:0">📝 Weekly recap</h3>
+              <div class="controls"><button class="btn secondary" type="button" id="copy-recap">Copy text</button><button class="btn" type="button" id="share-recap">Share image</button></div></div>
+            ${recap.paragraphs.map((p) => html`<p>${p}</p>`)}
+          </section>`
+        : ''}
+
+      <section class="card section"><h3>📰 Record book</h3>${alertList(alerts)}</section>
+
+      <section class="section"><h2 style="margin-bottom:10px">Matchups</h2><div class="grid grid-3">${pairUp(season.weeks[week]).map(
+        ([x, y]) => html`<a class="card mini-game" href="#/matchup/${season.year}/${week}/${x.r}">
+          <div class="mini-row ${x.p > y.p ? 'lead' : ''}"><span>${teamName(x.r)}</span><strong>${fmt.pts(x.p)}</strong></div>
+          <div class="mini-row ${y.p > x.p ? 'lead' : ''}"><span>${teamName(y.r)}</span><strong>${fmt.pts(y.p)}</strong></div></a>`
+      )}</div></section>
 
       <section class="section"><h2 style="margin-bottom:10px">Weekly awards</h2>
         ${playersError ? html`<p class="note">${playersError}</p>` : ''}
@@ -131,5 +149,30 @@ export async function weeklyView(ctx, [yearParam, weekParam]) {
             <p class="note">“Best possible” is the highest score the team could have started from its own roster that week, respecting lineup slots (${season.slots.join(', ')}).</p></section>
           <section class="section"><h2 style="margin-bottom:10px">${season.year} season lineup efficiency</h2>${table(effCols, [...eff].sort((a, b) => b.eff - a.eff))}</section>`
         : ''}`,
+    mount(el) {
+      el.querySelector('#copy-recap')?.addEventListener('click', async (e) => {
+        const text = [recap.title, ...recap.paragraphs, location.href].join('\n\n');
+        try {
+          await navigator.clipboard.writeText(text);
+          e.target.textContent = 'Copied!';
+        } catch {
+          e.target.textContent = 'Copy failed';
+        }
+        setTimeout(() => (e.target.textContent = 'Copy text'), 2000);
+      });
+      el.querySelector('#share-recap')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        try {
+          const cv = drawRecapCard({ leagueName: season.name, season, week, aw, alerts, power, players, url: `${location.origin}${location.pathname}` });
+          const how = await shareCanvas(cv, `${season.name.replace(/[^a-z0-9]+/gi, '-')}-${season.year}-week-${week}.png`, recap?.title || 'Weekly recap');
+          btn.textContent = how === 'downloaded' ? 'Saved!' : how === 'shared' ? 'Shared!' : 'Share image';
+        } catch {
+          btn.textContent = 'Couldn’t create image';
+        }
+        btn.disabled = false;
+        setTimeout(() => (btn.textContent = 'Share image'), 2500);
+      });
+    },
   };
 }

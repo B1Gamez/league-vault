@@ -24,7 +24,8 @@ const stripMatchups = (ms) =>
       r: m.roster_id,
       m: m.matchup_id ?? null,
       p: Number(m.custom_points ?? m.points ?? 0),
-      st: (m.starters || []).filter((x) => x && x !== '0'),
+      // Aligned with the league's lineup slots; '' marks an empty slot.
+      st: (m.starters || []).map((x) => (x && x !== '0' ? x : '')),
       pl,
       pp: pl.map((id) => Math.round((m.players_points?.[id] ?? 0) * 100) / 100),
     };
@@ -302,7 +303,7 @@ function buildModel(leagueId, raw, state) {
       season.rosters.set(r.rid, {
         rid: r.rid,
         owner,
-        name: u?.team || u?.name || `Team ${r.rid}`,
+        name: (u?.team || u?.name || `Team ${r.rid}`).trim(),
         avatar: u?.teamAvatar || avatarUrl(u?.avatar),
         division: r.division,
       });

@@ -7,11 +7,12 @@ A desktop- and mobile-friendly history site for a Sleeper fantasy football leagu
 | Page | What's on it |
 |---|---|
 | **Home** | Reigning champ, the current leader, season high score and all-time leaders. A **record book** shows what happened last week. This week's matchups have live scores, the all-time series record, and **storyline tags**: rivalry, title-game or playoff rematch, division game, top-3 showdown, playoff bubble battle, revenge game. |
-| **Weekly** | For any week of any season: **power rankings** with movement arrows; **awards** (top and low score, unluckiest loss, luckiest win, blowout, nail-biter, player of the week, bench blunder, best benched player, perfect lineups); **lineup grades** (best possible score vs. actual, points left on the bench); season-long lineup efficiency; and the week's record-book alerts. |
-| **Standings** | Any season: record, PF/PA, PPG, **all-play record**, **luck** (actual wins minus expected wins), streak, divisions and playoff finish. Every column sorts. |
-| **Playoffs** | **Playoff odds** from 10,000 Monte Carlo sims: % to make the playoffs, earn a bye, get the #1 seed, reach the final, win the title, or finish last; average seed; and what this week's win or loss does to your odds. Also a seed-probability heatmap, an "if the season ended today" bracket, and the real **bracket** (with scores and the consolation bracket) for any season. |
+| **Weekly** | For any week of any season: a **written recap** of the week (copy it to the group chat, or tap **Share image** for a ready-to-post recap graphic); **power rankings** with movement arrows; **awards** (top and low score, unluckiest loss, luckiest win, blowout, nail-biter, player of the week, bench blunder, best benched player, perfect lineups); **lineup grades** (best possible score vs. actual, points left on the bench); season-long lineup efficiency; and the week's record-book alerts. |
+| **Standings** | Any season, with a **standings race** chart and a **weekly scores** chart: record, PF/PA, PPG, **all-play record**, **luck** (actual wins minus expected wins), streak, divisions and playoff finish. Every column sorts. |
+| **Playoffs** | A **playoff odds by week** chart, plus **playoff odds** from 10,000 Monte Carlo sims: % to make the playoffs, earn a bye, get the #1 seed, reach the final, win the title, or finish last; average seed; and what this week's win or loss does to your odds. Also a seed-probability heatmap, an "if the season ended today" bracket, and the real **bracket** (with scores and the consolation bracket) for any season. |
 | **Head-to-Head** | All-time W-L matrix for every manager against every other, filterable to regular season or playoffs. Leaderboards for the most-played and most lopsided rivalries. Click any cell for the full series: game log, biggest wins and current streak. |
 | **Records** | All-time standings (titles, playoff appearances and playoff record). Single-game records: highest and lowest scores, blowouts, closest games, shootouts, most points in a loss, fewest points in a win. Season records: most and fewest PF, best and worst records, luckiest and unluckiest seasons. Longest win and loss streaks. |
+| **Matchup** | Tap any game (from Home, Weekly or a head-to-head log) to see both starting lineups slot by slot with each player's points, the benches, the best possible lineups, the pre-game win probability and storyline tags. |
 | **Trades** | Every trade with a grade from A to F, based on the points each side actually started afterward. Traded draft picks count the player drafted with them. Also a trade ledger per manager, the best waiver and free-agent pickups, and waiver activity (pickups, FAAB spent, points started from pickups). |
 | **Drafts** | Each draft's grades, biggest steals and busts (drafted RB8, finished RB2 = +6), a color-coded draft board, and all-time best drafters. |
 | **History** | Trophy case, a list of managers still chasing a first title, and a card for each season with champion, runner-up, 3rd place, regular-season #1, points leader and last place. |
@@ -75,6 +76,9 @@ js/alerts.js          record-book alerts + matchup storyline tags
 js/tradeAnalysis.js   trade grades + waiver pickup value
 js/draftAnalysis.js   draft value + grades
 js/clinch.js          clinched / eliminated calculation
+js/charts.js          SVG line charts (all teams in gray, up to 4 highlighted)
+js/recap.js           written weekly recap
+js/shareCard.js       shareable recap image (canvas)
 js/content.js         loads content/ files, tiny Markdown renderer
 content/              commissioner-editable league content
 js/views/*.js         one file per page

@@ -2,7 +2,7 @@
 // Data from completed seasons never changes, so it is stored permanently;
 // current-season data expires after a short TTL.
 const BASE = 'https://api.sleeper.app/v1';
-const PREFIX = 'lv2:';
+const PREFIX = 'lv3:';
 const mem = new Map();
 
 // Drop caches written by older versions of the app.
