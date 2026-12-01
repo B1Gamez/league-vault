@@ -94,11 +94,11 @@ function paintHeader() {
     name.textContent = m.current.name;
     const status = m.liveWeek ? `Week ${m.liveWeek}` : m.current.status === 'complete' ? 'Season complete' : m.current.status === 'pre_draft' ? 'Pre-draft' : '';
     sub.textContent = [`${m.current.year} season`, status].filter(Boolean).join(' · ');
-    if (m.current.avatar) av.innerHTML = avatar(m.current.avatar, m.current.name).s;
+    av.innerHTML = '<img src="img/logo-192.png" alt="League logo">';
   } else {
     name.textContent = 'League Vault';
     sub.textContent = 'Sleeper league history';
-    av.innerHTML = '<img src="icon.svg" alt="">';
+    av.innerHTML = '<img src="img/logo-192.png" alt="">';
   }
 }
 
