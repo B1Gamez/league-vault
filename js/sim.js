@@ -88,7 +88,12 @@ export function simulateSeason(season, sims = 10000) {
   const S = bracketSize(P);
   const order = seedOrder(S);
   const byes = S - P;
-  const T = base.map(() => ({ seed: new Float64Array(N), playoffs: 0, bye: 0, top: 0, last: 0, final: 0, title: 0, ifW: [0, 0], ifL: [0, 0] }));
+  const T = base.map(() => ({ seed: new Float64Array(N), playoffs: 0, bye: 0, top: 0, last: 0, div: 0, final: 0, title: 0, ifW: [0, 0], ifL: [0, 0] }));
+  const hasDivs = season.divisions > 1;
+  // Toilet bowl: non-playoff teams, losers advance; whoever loses the final is last.
+  const tbN = N - P;
+  const toilet = season.toiletBowl && tbN >= 2;
+  const tbOrder = toilet ? seedOrder(bracketSize(tbN)) : null;
   const wins = new Float64Array(N);
   const pf = new Float64Array(N);
   const sc = new Float64Array(N);
@@ -132,9 +137,30 @@ export function simulateSeason(season, sims = 10000) {
       t.playoffs += made;
       if (k < byes) t.bye++;
       if (k === 0) t.top++;
-      if (k === N - 1) t.last++;
+      if (k === N - 1 && !toilet) t.last++;
       if (nextRes[i] === 1) { t.ifW[0] += made; t.ifW[1]++; }
       else if (nextRes[i] === -1) { t.ifL[0] += made; t.ifL[1]++; }
+    }
+    if (hasDivs) {
+      const seen = new Set();
+      for (const r of ranked) if (r.div && !seen.has(r.div)) { seen.add(r.div); T[r.i].div++; }
+    }
+    if (toilet) {
+      // Seed 1 = best non-playoff team. A bye means safe; the lower score advances.
+      let slots = tbOrder.map((seed) => (seed <= tbN ? ranked[P + seed - 1].i : -1));
+      let first = true;
+      while (slots.length > 1) {
+        const nx = [];
+        for (let k = 0; k < slots.length; k += 2) {
+          const a = slots[k];
+          const b = slots[k + 1];
+          if (a < 0 || b < 0) nx.push(first ? -1 : a < 0 ? b : a); // first-round bye = safe
+          else nx.push(draw(a) < draw(b) ? a : b);
+        }
+        slots = nx;
+        first = false;
+      }
+      if (slots[0] >= 0) T[slots[0]].last++;
     }
     // Playoff bracket (fixed, no re-seeding)
     let slots = order.map((seed) => (seed <= P ? ranked[seed - 1].i : -1));
@@ -164,6 +190,7 @@ export function simulateSeason(season, sims = 10000) {
       bye: t.bye / sims,
       top: t.top / sims,
       last: t.last / sims,
+      div: t.div / sims,
       final: t.final / sims,
       title: t.title / sims,
       dist,
@@ -173,5 +200,5 @@ export function simulateSeason(season, sims = 10000) {
     };
   });
   teams.sort((a, b) => a.avgSeed - b.avgSeed);
-  return { sims, N, P, byes, done, regEnd, unknownWeeks, nextWeek: next?.week ?? null, remaining: weeks.length, teams };
+  return { sims, N, P, byes, toilet, hasDivs, done, regEnd, unknownWeeks, nextWeek: next?.week ?? null, remaining: weeks.length, teams };
 }

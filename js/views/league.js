@@ -1,5 +1,5 @@
 import { html, raw, fmt, teamCell, empty } from '../ui.js';
-import { memo, seasonStandings, regularSeasonDone } from '../stats.js';
+import { memo, seasonStandings, lastPlaceOf } from '../stats.js';
 import { simulateSeason } from '../sim.js';
 import { loadConfig, loadConstitution, markdown } from '../content.js';
 
@@ -13,24 +13,27 @@ export async function leagueView(ctx) {
 
   // Last-place watch for the current season
   let watch = '';
-  if (cur.started && !regularSeasonDone(cur)) {
+  if (cur.started && lastPlaceOf(cur) == null && !cur.regularDone) {
     const sim = memo(model, `sim:${cur.year}:${cur.completedThrough}`, () => simulateSeason(cur, 10000));
     const bottom = [...sim.teams].sort((a, b) => b.last - a.last).filter((t) => t.last > 0).slice(0, 4);
     watch = html`<section class="card"><h3>🚽 Last-place watch · ${cur.year}</h3>
       <ol class="rank-list">${bottom.map(
         (t) => html`<li><span class="rk"></span><div class="rl-main">${teamCell(model, cur, t.rid, { size: 'sm' })}</div><div class="rl-val">${fmt.pct(t.last)}<small>${fmt.rec(t.row.recW, t.row.recL, t.row.recT)}</small></div></li>`
-      )}</ol><p class="note">Chance of finishing last in the regular season, from the playoff-odds simulation.</p></section>`;
+      )}</ol><p class="note">${sim.toilet
+        ? `Chance of losing the toilet bowl and finishing last, from 10,000 simulations of the rest of the season. The ${sim.N - sim.P} non-playoff teams play the toilet bowl, and the lower score advances.`
+        : 'Chance of finishing last in the regular season, from the playoff-odds simulation.'}</p></section>`;
   }
 
-  const seasons = [...model.seasons].reverse().filter((s) => s.started && regularSeasonDone(s));
+  const seasons = [...model.seasons].reverse().filter((s) => s.started && lastPlaceOf(s));
   const shameRows = seasons.map((s) => {
-    const last = seasonStandings(s).at(-1);
+    const lp = lastPlaceOf(s);
+    const last = seasonStandings(s).find((r) => r.rid === lp.rid);
     const entry = shame.get(s.year);
     const [cls, label] = STATUS[(entry?.status || '').toLowerCase()] || ['', entry?.status || ''];
     return html`<article class="card shame">
       <div class="season-card-head"><div class="season-year">${s.year}</div>${label ? html`<span class="badge ${cls}">${label}</span>` : ''}</div>
       <div style="margin:8px 0">${teamCell(model, s, last.rid)}</div>
-      <div class="muted" style="font-size:.85rem">${fmt.rec(last.recW, last.recL, last.recT)} · ${fmt.pts1(last.pf)} PF</div>
+      <div class="muted" style="font-size:.85rem">${lp.how} · ${fmt.rec(last.recW, last.recL, last.recT)} regular season · ${fmt.pts1(last.pf)} PF</div>
       ${entry?.punishment ? html`<p style="margin:10px 0 0">${entry.punishment}</p>` : ''}
       ${entry?.proof ? html`<p style="margin:6px 0 0"><a href="${entry.proof}" target="_blank" rel="noopener">See the proof →</a></p>` : ''}
     </article>`;
@@ -49,7 +52,7 @@ export async function leagueView(ctx) {
       </div>
 
       <section class="section"><h2 style="margin-bottom:10px">Hall of Shame</h2>
-        ${shameRows.length ? html`<div class="grid grid-3">${shameRows}</div>` : empty('No completed seasons yet.')}
+        ${shameRows.length ? html`<div class="grid grid-3">${shameRows}</div>` : empty('No last-place finishers yet.')}
       </section>
 
       <section class="section"><h2 style="margin-bottom:10px">Constitution</h2>

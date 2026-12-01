@@ -49,7 +49,7 @@ export function seasonStandings(season, through = season.playoffStart - 1) {
   for (const [rid, team] of season.rosters) {
     rows.set(rid, {
       rid, owner: team.owner, team, div: team.division,
-      w: 0, l: 0, t: 0, mw: 0, ml: 0, mt: 0, pf: 0, pa: 0, apW: 0, apL: 0, apT: 0, scores: [], results: [],
+      w: 0, l: 0, t: 0, mw: 0, ml: 0, mt: 0, dw: 0, dl: 0, dt: 0, pf: 0, pa: 0, apW: 0, apL: 0, apT: 0, scores: [], results: [],
     });
   }
   let weeksPlayed = 0;
@@ -66,6 +66,9 @@ export function seasonStandings(season, through = season.playoffStart - 1) {
       if (x.p > y.p) { rx.w++; ry.l++; rx.results.push('W'); ry.results.push('L'); }
       else if (x.p < y.p) { ry.w++; rx.l++; ry.results.push('W'); rx.results.push('L'); }
       else { rx.t++; ry.t++; rx.results.push('T'); ry.results.push('T'); }
+      if (season.divisions > 1 && rx.div && rx.div === ry.div) {
+        if (x.p > y.p) { rx.dw++; ry.dl++; } else if (x.p < y.p) { ry.dw++; rx.dl++; } else { rx.dt++; ry.dt++; }
+      }
     }
     for (const e of entries) {
       const r = rows.get(e.r);
@@ -108,6 +111,21 @@ export function seasonStandings(season, through = season.playoffStart - 1) {
   });
   const ranked = rankRows(list, season.divisions);
   ranked.forEach((r, i) => (r.seed = i + 1));
+  if (season.divisions > 1) {
+    // Rank within each division and games back of the division leader.
+    const byDiv = new Map();
+    for (const r of [...list].sort((a, b) => b.wins - a.wins || b.pf - a.pf)) {
+      if (!byDiv.has(r.div)) byDiv.set(r.div, []);
+      byDiv.get(r.div).push(r);
+    }
+    for (const rows of byDiv.values()) {
+      const lead = rows[0];
+      rows.forEach((r, i) => {
+        r.divRank = i + 1;
+        r.gb = (lead.recW - r.recW + (r.recL - lead.recL)) / 2;
+      });
+    }
+  }
   ranked.weeksPlayed = weeksPlayed;
   return ranked;
 }
@@ -118,12 +136,23 @@ export function seasonFinish(season, rid) {
   if (season.championRid === rid) return { label: 'Champion', cls: 'gold', rank: 1 };
   if (season.runnerUpRid === rid) return { label: 'Runner-up', cls: 'silver', rank: 2 };
   if (season.thirdRid === rid) return { label: '3rd place', cls: 'bronze', rank: 3 };
+  if (season.lastPlaceRid === rid) return { label: 'Last place 🚽', cls: 'shame', rank: 99 };
   if (season.playoffRids.has(rid)) {
     const lost = season.winners.find((e) => season.mainIds.has(e.m) && e.l === rid);
     if (lost) return { label: `Lost in ${roundName(lost.r, season.R)}`, cls: 'playoff', rank: 4 };
     return { label: 'Playoffs', cls: 'playoff', rank: 4 };
   }
   return { label: 'Missed playoffs', cls: '', rank: 9 };
+}
+
+/** Last-place finisher of a season: { rid, how } or null while undecided. */
+export function lastPlaceOf(season) {
+  if (season.lastPlaceRid != null) return { rid: season.lastPlaceRid, how: season.lastPlaceHow };
+  if (season.lastPlaceHow === 'record') {
+    const last = seasonStandings(season).at(-1);
+    return last ? { rid: last.rid, how: 'Worst regular-season record' } : null;
+  }
+  return null;
 }
 
 /** Career totals per manager. Regular-season W-L; playoff W-L separately. */

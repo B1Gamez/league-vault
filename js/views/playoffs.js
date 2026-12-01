@@ -19,9 +19,10 @@ function oddsSection(model, season, sim) {
     pctCol('Playoffs', (t) => t.playoffs, `Chance to finish in the top ${sim.P}`),
     sim.byes > 0 && pctCol('Bye', (t) => t.bye, `Chance to earn a first-round bye (top ${sim.byes})`),
     pctCol('#1 seed', (t) => t.top),
+    sim.hasDivs && pctCol('Win div', (t) => t.div, 'Chance to win the division'),
     pctCol('Final', (t) => t.final, 'Chance to reach the championship game'),
     pctCol('Title', (t) => t.title, 'Chance to win the championship', 'gold'),
-    pctCol('Last', (t) => t.last, 'Chance to finish last in the regular season', 'bad'),
+    pctCol(sim.toilet ? 'Last 🚽' : 'Last', (t) => t.last, sim.toilet ? 'Chance to lose the toilet bowl and finish last' : 'Chance to finish last in the regular season', 'bad'),
     { label: 'Avg seed', value: (t) => t.avgSeed.toFixed(2), render: (t) => t.avgSeed.toFixed(1), cls: 'num' },
     sim.nextWeek && {
       label: `Wk ${sim.nextWeek}: win / loss`, cls: 'num', title: `Playoff odds if the team wins vs. loses its Week ${sim.nextWeek} game`,
@@ -46,7 +47,7 @@ function oddsSection(model, season, sim) {
     <section class="section" style="margin-top:0">
       <div class="section-head"><h2>Playoff odds</h2><span class="note">${SIMS.toLocaleString()} simulations · ${weeksLeft} regular-season week${weeksLeft === 1 ? '' : 's'} left (through Week ${sim.regEnd})</span></div>
       ${table(cols, sim.teams, { cls: 'odds', rowCls: (t) => (t === sim.teams[sim.P - 1] ? 'cutline' : '') })}
-      <p class="note">Each remaining game is simulated from both teams' ${season.year} scoring (average and volatility, regressed toward the league average), then the playoff bracket is played out. Tiebreaker: points for${season.divisions > 1 ? '; division winners take the top seeds' : ''}.${sim.unknownWeeks ? ` Sleeper hasn't published matchups for ${sim.unknownWeeks} remaining week(s), so those use random pairings.` : ''} Run again by refreshing.</p>
+      <p class="note">Each remaining game is simulated from both teams' ${season.year} scoring (average and volatility, regressed toward the league average), then the playoff bracket is played out. Tiebreaker: points for${season.divisions > 1 ? '; division winners take the top seeds' : ''}.${sim.toilet ? ' Last place is decided by simulating the toilet bowl: the non-playoff teams play, and the lower score advances.' : ''}${sim.unknownWeeks ? ` Sleeper hasn't published matchups for ${sim.unknownWeeks} remaining week(s), so those use random pairings.` : ''} Run again by refreshing.</p>
     </section>
     <section class="section">
       <h2>Seed probabilities</h2>

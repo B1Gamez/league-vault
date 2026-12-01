@@ -160,6 +160,8 @@ label.lbl { display: block; font-weight: 600; margin-bottom: 6px; }
 .badge.silver { background: color-mix(in srgb, var(--silver) 22%, transparent); color: var(--silver); }
 .badge.bronze { background: color-mix(in srgb, var(--bronze) 22%, transparent); color: var(--bronze); }
 .badge.playoff { background: var(--accent-soft); color: var(--accent); }
+tr.div-leader td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.badge.shame { background: color-mix(in srgb, var(--bronze) 18%, transparent); color: var(--bronze); }
 .badge.live { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); }
 .trophies { color: var(--gold); letter-spacing: 1px; }
 

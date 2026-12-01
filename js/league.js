@@ -181,6 +181,42 @@ function buildGames(season) {
   return games;
 }
 
+function roundPoints(season, rid, weeks) {
+  let total = 0;
+  for (const w of weeks) total += (season.weeks[w] || []).find((e) => e.r === rid)?.p ?? 0;
+  return total;
+}
+
+/**
+ * Who finished last. In a toilet bowl (losers advance) the team that loses the
+ * losers-bracket final on points is last; Sleeper records that team as the
+ * match's "w" (the toilet-bowl "winner"), which we cross-check with points.
+ * Without a losers bracket (everyone made the playoffs) it is the loser of the
+ * lowest placement game; with no brackets at all, the worst regular-season record.
+ */
+function lastPlace(season) {
+  const none = { lastPlaceRid: null, lastPlaceHow: null, toiletBowl: season.losers.length > 0 };
+  if (!season.regularDone) return none;
+  const L = season.losers;
+  if (L.length) {
+    const final = L.find((e) => e.p === 1);
+    if (!final || typeof final.t1 !== 'number' || typeof final.t2 !== 'number') return none;
+    const R = Math.max(...L.map((e) => e.r || 0));
+    const weeks = weeksForRound(season, final.r, R);
+    if (weeks.some((w) => w > season.completedThrough)) return none; // not decided yet
+    const a = roundPoints(season, final.t1, weeks);
+    const b = roundPoints(season, final.t2, weeks);
+    const rid = a === b || (!a && !b) ? final.w : a < b ? final.t1 : final.t2;
+    return { ...none, lastPlaceRid: rid ?? null, lastPlaceHow: 'Lost the toilet bowl' };
+  }
+  if (season.status !== 'complete') return none;
+  if (season.winners.length && season.playoffRids.size >= season.rosters.size) {
+    const worst = [...season.winners].filter((e) => e.p && e.l != null).sort((x, y) => y.p - x.p)[0];
+    if (worst) return { ...none, lastPlaceRid: worst.l, lastPlaceHow: `Lost the ${worst.p}th-place game` };
+  }
+  return { ...none, lastPlaceRid: null, lastPlaceHow: 'record' }; // resolved from standings by the caller
+}
+
 function buildModel(leagueId, raw, state) {
   const owners = new Map();
   const seasons = raw.map(({ lg, users, rosters, winners, losers, weeks }) => {
@@ -241,6 +277,7 @@ function buildModel(leagueId, raw, state) {
       : new Set();
     season.games = buildGames(season);
     season.started = season.games.some((g) => g.final);
+    Object.assign(season, lastPlace(season));
     return season;
   });
 

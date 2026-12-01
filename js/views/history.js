@@ -1,11 +1,12 @@
 import { html, fmt, avatar, teamCell, ownerCell, empty } from '../ui.js';
-import { memo, careerStats, seasonStandings, regularSeasonDone } from '../stats.js';
+import { memo, careerStats, seasonStandings, regularSeasonDone, lastPlaceOf } from '../stats.js';
 
 function seasonCard(model, s) {
   const st = s.started ? seasonStandings(s) : [];
   const champ = s.championRid;
   const pfLeader = [...st].sort((a, b) => b.pf - a.pf)[0];
   const regDone = regularSeasonDone(s);
+  const lp = lastPlaceOf(s);
   const champTeam = champ != null ? s.rosters.get(champ) : null;
   const champOwner = champTeam ? model.owners.get(champTeam.owner) : null;
   const status = champ != null ? '' : s.status === 'pre_draft' || s.status === 'drafting' ? 'Not started' : 'In progress';
@@ -23,7 +24,7 @@ function seasonCard(model, s) {
       ${s.thirdRid != null ? html`<dt>3rd place</dt><dd>${teamCell(model, s, s.thirdRid, { size: 'sm' })}</dd>` : ''}
       ${st.length && st.weeksPlayed ? html`<dt>${regDone ? 'Reg. season #1' : 'Current #1'}</dt><dd>${teamCell(model, s, st[0].rid, { size: 'sm' })}</dd>` : ''}
       ${pfLeader && st.weeksPlayed ? html`<dt>Most points</dt><dd>${teamCell(model, s, pfLeader.rid, { size: 'sm' })} <span class="muted">${fmt.pts1(pfLeader.pf)}</span></dd>` : ''}
-      ${regDone && st.length ? html`<dt>Last place</dt><dd>${teamCell(model, s, st.at(-1).rid, { size: 'sm' })}</dd>` : ''}
+      ${lp ? html`<dt>Last place 🚽</dt><dd>${teamCell(model, s, lp.rid, { size: 'sm' })}</dd>` : ''}
     </dl>
     <div class="controls"><a class="btn secondary" href="#/standings/${s.year}">Standings</a><a class="btn secondary" href="#/playoffs/${s.year}">Bracket</a></div>
   </article>`;

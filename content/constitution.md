@@ -30,7 +30,7 @@
 3. Most regular-season points: $___
 
 ## 7. Last place
-- The regular-season last-place finisher completes the punishment voted on before the season.
+- The non-playoff teams play the toilet bowl (losers advance). The team that loses the toilet bowl final finishes last and completes the punishment voted on before the season.
 - Proof must be posted to the group chat by ___.
 
 ## 8. Amendments
