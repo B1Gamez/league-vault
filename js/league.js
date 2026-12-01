@@ -1,0 +1,273 @@
+// Loads a Sleeper league plus every previous season (via previous_league_id)
+// and normalizes it into a model the views can query.
+import { sleeper } from './api.js';
+
+const MIN = 60_000;
+const MAX_WEEK = 18;
+
+export const avatarUrl = (id) => (id ? `https://sleepercdn.com/avatars/thumbs/${id}` : '');
+
+const stripUser = (u) => ({
+  id: u.user_id,
+  name: u.display_name || u.username || 'Unknown',
+  avatar: u.avatar || '',
+  team: u.metadata?.team_name || '',
+  teamAvatar: u.metadata?.avatar || '',
+});
+const stripRoster = (r) => ({ rid: r.roster_id, owner: r.owner_id || null, division: r.settings?.division || 0 });
+// Keep each roster's players and their points (parallel arrays) plus the starters,
+// which is enough for bench points, optimal lineups, trade and draft values.
+const stripMatchups = (ms) =>
+  (ms || []).map((m) => {
+    const pl = (m.players || []).filter(Boolean);
+    return {
+      r: m.roster_id,
+      m: m.matchup_id ?? null,
+      p: Number(m.custom_points ?? m.points ?? 0),
+      st: (m.starters || []).filter((x) => x && x !== '0'),
+      pl,
+      pp: pl.map((id) => Math.round((m.players_points?.[id] ?? 0) * 100) / 100),
+    };
+  });
+const stripBracket = (b) =>
+  (Array.isArray(b) ? b : []).map((e) => ({
+    r: e.r, m: e.m, t1: e.t1 ?? null, t2: e.t2 ?? null, w: e.w ?? null, l: e.l ?? null,
+    p: e.p ?? null, t1_from: e.t1_from ?? null, t2_from: e.t2_from ?? null,
+  }));
+
+export function loadNflState() {
+  return sleeper('/state/nfl', { ttl: 30 * MIN });
+}
+
+/** Find a user's leagues by username (for the setup screen). */
+export async function findLeaguesForUser(username, season) {
+  const user = await sleeper(`/user/${encodeURIComponent(username.trim())}`, { ttl: 60 * MIN });
+  if (!user?.user_id) throw new Error(`No Sleeper user named "${username}".`);
+  const leagues = await sleeper(`/user/${user.user_id}/leagues/nfl/${season}`, { ttl: 10 * MIN });
+  return (leagues || []).map((l) => ({ id: l.league_id, name: l.name, season: l.season, avatar: avatarUrl(l.avatar), teams: l.total_rosters }));
+}
+
+export async function loadLeague(leagueId, onProgress = () => {}) {
+  onProgress('Checking the NFL calendar…');
+  const state = await loadNflState();
+
+  const chain = [];
+  const seen = new Set();
+  let id = String(leagueId).trim();
+  while (id && id !== '0' && !seen.has(id) && chain.length < 40) {
+    seen.add(id);
+    onProgress(`Tracing league history… (${chain.length + 1} season${chain.length ? 's' : ''})`);
+    const lg = await sleeper(`/league/${id}`, { ttl: 30 * MIN, permanent: (v) => v?.status === 'complete' });
+    if (!lg) {
+      if (!chain.length) throw new Error(`No Sleeper league found with ID ${leagueId}.`);
+      break;
+    }
+    chain.push(lg);
+    id = lg.previous_league_id;
+  }
+  chain.reverse(); // oldest first
+
+  const raw = [];
+  for (const [i, lg] of chain.entries()) {
+    onProgress(`Loading ${lg.season} season (${i + 1} of ${chain.length})…`);
+    raw.push(await fetchSeason(lg));
+  }
+  return buildModel(String(leagueId), raw, state);
+}
+
+async function fetchSeason(lg) {
+  const done = lg.status === 'complete';
+  const o = { ttl: 5 * MIN, permanent: done };
+  const id = lg.league_id;
+  const weekNums = Array.from({ length: MAX_WEEK }, (_, i) => i + 1);
+  const [users, rosters, winners, losers, ...weeks] = await Promise.all([
+    sleeper(`/league/${id}/users`, { ...o, transform: (us) => (us || []).map(stripUser) }),
+    sleeper(`/league/${id}/rosters`, { ...o, transform: (rs) => (rs || []).map(stripRoster) }),
+    sleeper(`/league/${id}/winners_bracket`, { ...o, transform: stripBracket }),
+    sleeper(`/league/${id}/losers_bracket`, { ...o, transform: stripBracket }),
+    ...weekNums.map((w) => sleeper(`/league/${id}/matchups/${w}`, { ...o, transform: stripMatchups })),
+  ]);
+  return { lg, users, rosters, winners, losers, weeks: [[], ...weeks] };
+}
+
+/** Last week whose scores are final for this league. */
+function completedThrough(lg, state) {
+  if (lg.status === 'complete') return 99;
+  if (lg.status === 'pre_draft' || lg.status === 'drafting') return 0;
+  if (String(state.season) !== String(lg.season)) return Number(state.season) > Number(lg.season) ? 99 : 0;
+  if (state.season_type === 'pre') return 0;
+  if (state.season_type === 'post' || state.season_type === 'off') return 99;
+  return Math.max(0, (state.week || 1) - 1);
+}
+
+/** Weeks that make up playoff round r (of R total rounds). */
+export function weeksForRound(season, r, R) {
+  const st = season.playoffStart;
+  if (season.roundType === 2) return [st + 2 * (r - 1), st + 2 * (r - 1) + 1];
+  if (season.roundType === 1 && r === R) return [st + r - 1, st + r];
+  return [st + r - 1];
+}
+
+export function pairUp(entries) {
+  const byId = new Map();
+  for (const e of entries || []) {
+    if (e.m == null) continue;
+    if (!byId.has(e.m)) byId.set(e.m, []);
+    byId.get(e.m).push(e);
+  }
+  return [...byId.values()].filter((g) => g.length === 2);
+}
+
+/**
+ * Match ids on the road to the championship. Sleeper's winners bracket also
+ * contains placement games (losers playing for 5th, 7th…), only some of which
+ * carry a `p` value, so walk back from the final through "winner of" links.
+ */
+export function mainBracketIds(entries) {
+  const byM = new Map(entries.map((e) => [e.m, e]));
+  let final = entries.find((e) => e.p === 1);
+  if (!final) {
+    const R = Math.max(0, ...entries.map((e) => e.r || 0));
+    const last = entries.filter((e) => e.r === R && !e.p);
+    if (last.length !== 1) return new Set(entries.filter((e) => !e.p).map((e) => e.m));
+    final = last[0];
+  }
+  const ids = new Set();
+  const stack = [final];
+  while (stack.length) {
+    const e = stack.pop();
+    if (ids.has(e.m)) continue;
+    ids.add(e.m);
+    for (const f of [e.t1_from, e.t2_from]) if (f?.w != null && byM.has(f.w)) stack.push(byM.get(f.w));
+    // Filled-in brackets often drop the *_from links: follow each team back to
+    // the previous-round match it won instead.
+    for (const t of [e.t1, e.t2]) {
+      if (typeof t !== 'number') continue;
+      const prev = entries.find((x) => x.r === e.r - 1 && x.w === t && (x.t1 === t || x.t2 === t));
+      if (prev) stack.push(prev);
+    }
+  }
+  return ids;
+}
+
+function samePair(e, a, b) {
+  return (e.t1 === a && e.t2 === b) || (e.t1 === b && e.t2 === a);
+}
+
+function buildGames(season) {
+  const games = [];
+  const R = season.R;
+  for (let w = 1; w < season.weeks.length; w++) {
+    for (const [x, y] of pairUp(season.weeks[w])) {
+      const ta = season.rosters.get(x.r);
+      const tb = season.rosters.get(y.r);
+      if (!ta || !tb) continue;
+      let type = 'regular';
+      let round = null;
+      if (w >= season.playoffStart) {
+        const inRound = (e) => samePair(e, x.r, y.r) && weeksForRound(season, e.r, R).includes(w);
+        const hit = season.winners.find(inRound) ?? season.winners.find((e) => samePair(e, x.r, y.r));
+        if (hit && season.mainIds.has(hit.m)) {
+          type = 'playoff';
+          round = hit.r;
+        } else {
+          type = 'consolation';
+        }
+      }
+      const final = w <= season.completedThrough && (x.p > 0 || y.p > 0);
+      games.push({ year: season.year, week: w, a: x.r, b: y.r, oa: ta.owner, ob: tb.owner, pa: x.p, pb: y.p, type, round, final });
+    }
+  }
+  return games;
+}
+
+function buildModel(leagueId, raw, state) {
+  const owners = new Map();
+  const seasons = raw.map(({ lg, users, rosters, winners, losers, weeks }) => {
+    const s = lg.settings || {};
+    const year = Number(lg.season);
+    const userMap = new Map(users.map((u) => [u.id, u]));
+    const season = {
+      id: lg.league_id,
+      year,
+      name: lg.name,
+      avatar: avatarUrl(lg.avatar),
+      status: lg.status,
+      playoffStart: s.playoff_week_start || 15,
+      playoffTeams: s.playoff_teams || 6,
+      roundType: s.playoff_round_type || 0,
+      divisions: s.divisions || 0,
+      median: s.league_average_match === 1,
+      leagueType: s.type ?? 0, // 0 redraft, 1 keeper, 2 dynasty
+      slots: (lg.roster_positions || []).filter((x) => !['BN', 'IR', 'TAXI'].includes(x)),
+      divisionName: (n) => lg.metadata?.[`division_${n}`] || `Division ${n}`,
+      weeks,
+      winners,
+      losers,
+      R: winners.reduce((m, e) => Math.max(m, e.r || 0), 0),
+      mainIds: mainBracketIds(winners),
+      rosters: new Map(),
+      completedThrough: completedThrough(lg, state),
+    };
+    for (const r of rosters) {
+      const u = r.owner ? userMap.get(r.owner) : null;
+      const owner = r.owner || `orphan-${lg.league_id}-${r.rid}`;
+      season.rosters.set(r.rid, {
+        rid: r.rid,
+        owner,
+        name: u?.team || u?.name || `Team ${r.rid}`,
+        avatar: u?.teamAvatar || avatarUrl(u?.avatar),
+        division: r.division,
+      });
+      const o = owners.get(owner) || { id: owner, name: u?.name || 'Orphan team', avatar: '', years: [] };
+      if (u) {
+        o.name = u.name;
+        o.avatar = avatarUrl(u.avatar) || o.avatar;
+      }
+      o.years.push(year);
+      o.lastTeam = season.rosters.get(r.rid).name;
+      owners.set(owner, o);
+    }
+    const champ = winners.find((e) => e.p === 1);
+    const third = winners.find((e) => e.p === 3);
+    season.championRid = champ?.w ?? null;
+    season.runnerUpRid = champ?.w != null ? champ.l : null;
+    season.thirdRid = third?.w ?? null;
+    // Sleeper fills the bracket provisionally during the regular season, so only
+    // count playoff appearances once the regular season is actually over.
+    season.regularDone = season.completedThrough >= season.playoffStart - 1;
+    season.playoffRids = season.regularDone
+      ? new Set(winners.flatMap((e) => [e.t1, e.t2]).filter((x) => typeof x === 'number'))
+      : new Set();
+    season.games = buildGames(season);
+    season.started = season.games.some((g) => g.final);
+    return season;
+  });
+
+  const current = seasons[seasons.length - 1];
+  let liveWeek = null;
+  if (
+    current &&
+    String(state.season) === String(current.year) &&
+    state.season_type === 'regular' &&
+    current.status !== 'complete' &&
+    current.status !== 'pre_draft'
+  ) {
+    // state.week flips to the upcoming week on Tuesday, so this shows next week's
+    // matchups as a preview, then live scores through the weekend.
+    const w = state.week;
+    if (w >= 1 && w <= MAX_WEEK && pairUp(current.weeks[w]).length) liveWeek = w;
+  }
+
+  return {
+    leagueId,
+    state,
+    seasons,
+    current,
+    owners,
+    games: seasons.flatMap((s) => s.games),
+    liveWeek,
+    cache: {},
+    season: (year) => seasons.find((s) => s.year === Number(year)),
+  };
+}

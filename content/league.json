@@ -1,0 +1,15 @@
+{
+  "leagueId": "1313300052894052352",
+  "punishment": {
+    "current": "Write this season's last-place punishment here (edit content/league.json).",
+    "decidedBy": "Regular-season last place"
+  },
+  "hallOfShame": [
+    {
+      "season": 2025,
+      "punishment": "Describe what last place had to do in 2025.",
+      "status": "pending",
+      "proof": ""
+    }
+  ]
+}

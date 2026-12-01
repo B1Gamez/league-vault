@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>League Vault</title>
+  <meta name="description" content="All-time records, head-to-head history and playoff odds for your Sleeper fantasy football league.">
+  <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#/">
+        <span id="brand-avatar" class="brand-avatar"><img src="icon.svg" alt=""></span>
+        <span class="brand-text">
+          <span id="brand-name" class="brand-name">League Vault</span>
+          <span id="brand-sub" class="brand-sub">Sleeper league history</span>
+        </span>
+      </a>
+      <div class="top-actions">
+        <button id="refresh-btn" class="icon-btn" type="button" title="Refresh live data" aria-label="Refresh live data">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        </button>
+        <a class="icon-btn" href="#/settings" title="League settings" aria-label="League settings">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </a>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Sections">
+      <a href="#/" data-tab="home">Home</a>
+      <a href="#/standings" data-tab="standings">Standings</a>
+      <a href="#/weekly" data-tab="weekly">Weekly</a>
+      <a href="#/playoffs" data-tab="playoffs">Playoffs</a>
+      <a href="#/h2h" data-tab="h2h">Head-to-Head</a>
+      <a href="#/records" data-tab="records">Records</a>
+      <a href="#/trades" data-tab="trades">Trades</a>
+      <a href="#/drafts" data-tab="drafts">Drafts</a>
+      <a href="#/history" data-tab="history">History</a>
+      <a href="#/managers" data-tab="managers">Managers</a>
+      <a href="#/league" data-tab="league">League</a>
+    </nav>
+  </header>
+  <main id="app" class="container" tabindex="-1"></main>
+  <footer class="footer container">Data from the public Sleeper API. Not affiliated with Sleeper.</footer>
+</body>
+</html>
