@@ -1,13 +1,14 @@
 import { html, fmt, table, teamCell, seasonSelect, empty } from '../ui.js';
 import { seasonStandings, seasonFinish } from '../stats.js';
+import { clinchMap, withClinch, isEliminated, clinchLegend } from '../clinch.js';
 
 const gbText = (gb) => (gb === 0 ? '—' : Number.isInteger(gb) ? String(gb) : gb.toFixed(1));
 
-function divisionTables(model, season, rows) {
+function divisionTables(model, season, rows, cm) {
   const divs = [...new Set(rows.map((r) => r.div))].filter(Boolean).sort((a, b) => a - b);
   const cols = [
     { label: '#', value: (r) => r.divRank, cls: 'num' },
-    { label: 'Team', value: (r) => r.team.name, render: (r) => teamCell(model, season, r.rid), cls: 'team-col' },
+    { label: 'Team', value: (r) => r.team.name, render: (r) => withClinch(cm, r.rid, teamCell(model, season, r.rid)), cls: 'team-col' },
     { label: 'Record', value: (r) => r.wins, render: (r) => fmt.rec(r.recW, r.recL, r.recT), cls: 'num' },
     { label: 'Div', value: (r) => r.dw - r.dl, render: (r) => fmt.rec(r.dw, r.dl, r.dt), cls: 'num', title: 'Record against division opponents' },
     { label: 'GB', value: (r) => r.gb, render: (r) => gbText(r.gb), cls: 'num', title: 'Games behind the division leader' },
@@ -16,7 +17,7 @@ function divisionTables(model, season, rows) {
   ];
   return html`<div class="grid grid-2">${divs.map((d) => {
     const list = rows.filter((r) => r.div === d).sort((a, b) => a.divRank - b.divRank);
-    return html`<section><h2 style="margin-bottom:10px">${season.divisionName(d)}</h2>${table(cols, list, { rowCls: (r) => (r.divRank === 1 ? 'div-leader' : '') })}</section>`;
+    return html`<section><h2 style="margin-bottom:10px">${season.divisionName(d)}</h2>${table(cols, list, { rowCls: (r) => [r.divRank === 1 ? 'div-leader' : '', isEliminated(cm, r.rid) ? 'out' : ''].join(' ') })}</section>`;
   })}</div>`;
 }
 
@@ -28,10 +29,11 @@ export function standingsView(ctx, [yearParam]) {
   const hasDiv = season.divisions > 1;
   const showFinish = season.regularDone && season.winners.length > 0;
   const through = rows.weeksPlayed;
+  const cm = clinchMap(model, season);
 
   const cols = [
     { label: 'Seed', value: (r) => r.seed, cls: 'num' },
-    { label: 'Team', value: (r) => r.team.name, render: (r) => teamCell(model, season, r.rid), cls: 'team-col' },
+    { label: 'Team', value: (r) => r.team.name, render: (r) => withClinch(cm, r.rid, teamCell(model, season, r.rid)), cls: 'team-col' },
     hasDiv && {
       label: 'Division', value: (r) => r.div,
       render: (r) => html`${season.divisionName(r.div)}${r.divRank === 1 ? html` <span class="badge playoff" title="Division leader">Leader</span>` : ''}`,
@@ -81,8 +83,9 @@ export function standingsView(ctx, [yearParam]) {
       ${!through
         ? empty('Standings appear once Week 1 is final.')
         : html`
-          ${hasDiv ? html`${divisionTables(model, season, rows)}<h2 class="section" style="margin-bottom:10px">Playoff seeding</h2>` : ''}
-          ${table(cols, rows, { rowCls: (r) => (r.seed === season.playoffTeams ? 'cutline' : '') })}
+          ${hasDiv ? html`${divisionTables(model, season, rows, cm)}<h2 class="section" style="margin-bottom:10px">Playoff seeding</h2>` : ''}
+          ${table(cols, rows, { rowCls: (r) => [r.seed === season.playoffTeams ? 'cutline' : '', isEliminated(cm, r.rid) ? 'out' : ''].join(' ') })}
+          ${clinchLegend(cm)}
           <p class="note">${hasDiv ? html`Seeding: division leaders first (by record, then points for), then everyone else by record, then points for. ` : ''}<strong>All-play</strong> is each team's record if it had played every other team every week. <strong>Luck</strong> is actual wins minus the wins that all-play record predicts — positive means the schedule helped. Tap a column header to sort.</p>`}`,
   };
 }

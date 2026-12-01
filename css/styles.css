@@ -161,6 +161,11 @@ label.lbl { display: block; font-weight: 600; margin-bottom: 6px; }
 .badge.bronze { background: color-mix(in srgb, var(--bronze) 22%, transparent); color: var(--bronze); }
 .badge.playoff { background: var(--accent-soft); color: var(--accent); }
 tr.div-leader td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.badge.clinch { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); }
+.badge.elim { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); }
+.team-badge { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+tr.out td { opacity: .6; }
+tr.out td:first-child, tr.out td.team-col { opacity: .75; }
 .badge.shame { background: color-mix(in srgb, var(--bronze) 18%, transparent); color: var(--bronze); }
 .badge.live { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); }
 .trophies { color: var(--gold); letter-spacing: 1px; }

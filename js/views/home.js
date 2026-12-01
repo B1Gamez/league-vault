@@ -3,6 +3,7 @@ import { pairUp } from '../league.js';
 import { memo, seasonStandings, careerStats, h2hTable, ownerOf, regularSeasonDone } from '../stats.js';
 import { weekAlerts, latestFinalWeek, matchupTags } from '../alerts.js';
 import { alertList } from './weekly.js';
+import { clinchMap, withClinch, isEliminated, clinchLegend } from '../clinch.js';
 
 export function seriesText(model, a, b, rec) {
   if (!rec || rec.w + rec.l + rec.t === 0) return 'First meeting';
@@ -36,6 +37,7 @@ export function homeView(ctx) {
   const career = memo(model, 'career', () => careerStats(model));
   const champSeason = [...model.seasons].reverse().find((s) => s.championRid != null);
   const standings = cur.started ? seasonStandings(cur) : [];
+  const cm = clinchMap(model, cur);
   const curSides = cur.games.filter((g) => g.final).flatMap((g) => [{ g, rid: g.a, pts: g.pa }, { g, rid: g.b, pts: g.pb }]);
   const seasonHigh = curSides.sort((a, b) => b.pts - a.pts)[0];
   const winsLeader = [...career].sort((a, b) => b.w - a.w || b.pct - a.pct)[0];
@@ -95,9 +97,9 @@ export function homeView(ctx) {
         <div class="section-head"><h2>${cur.year} standings</h2><a href="#/standings">Full standings →</a></div>
         ${standings.length && standings.weeksPlayed
           ? html`<div class="table-wrap"><table><thead><tr><th class="num">#</th><th>Team</th><th class="num">Record</th><th class="num">PF</th></tr></thead><tbody>${standings.map(
-              (r) => html`<tr class="${r.seed === cur.playoffTeams ? 'cutline' : ''}"><td class="num">${r.seed}</td><td class="team-col">${teamCell(model, cur, r.rid)}</td><td class="num">${fmt.rec(r.recW, r.recL, r.recT)}</td><td class="num">${fmt.pts(r.pf)}</td></tr>`
+              (r) => html`<tr class="${r.seed === cur.playoffTeams ? 'cutline' : ''} ${isEliminated(cm, r.rid) ? 'out' : ''}"><td class="num">${r.seed}</td><td class="team-col">${withClinch(cm, r.rid, teamCell(model, cur, r.rid))}</td><td class="num">${fmt.rec(r.recW, r.recL, r.recT)}</td><td class="num">${fmt.pts(r.pf)}</td></tr>`
             )}</tbody></table></div>
-            ${!regularSeasonDone(cur) ? html`<p class="note">Dashed line = playoff cut. <a href="#/playoffs">See playoff odds →</a></p>` : ''}`
+            ${!regularSeasonDone(cur) ? html`${clinchLegend(cm)}<p class="note">Dashed line = playoff cut. <a href="#/playoffs">See playoff odds →</a></p>` : ''}`
           : empty(`The ${cur.year} season hasn't started yet.`)}
       </section>`,
   };
