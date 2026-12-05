@@ -3,7 +3,7 @@ import { memo, seasonStandings, regularSeasonDone } from '../stats.js';
 import { simulateSeason } from '../sim.js';
 import { lineChart } from '../charts.js';
 import { pairUp } from '../league.js';
-import { clinchMap, withClinch, isEliminated, clinchLegend } from '../clinch.js';
+import { clinchMap, withClinch, isEliminated, clinchLegend, oddsPct, oddsCertainty } from '../clinch.js';
 import { actualBracket, projectedBracket, renderBracket } from '../bracket.js';
 import { huntSection } from './hunt.js';
 
@@ -11,28 +11,28 @@ const SIMS = 10000;
 
 function oddsSection(model, season, sim) {
   const cm = clinchMap(model, season);
-  const pctCol = (label, get, title, color = 'accent') => ({
+  const pctCol = (label, key, title, color = 'accent') => ({
     label, title, cls: 'num pct',
-    value: (t) => get(t),
-    style: (t) => heat(get(t), color),
-    render: (t) => fmt.pct(get(t)),
+    value: (t) => t[key],
+    style: (t) => heat(t[key], color),
+    render: (t) => oddsPct(t[key], oddsCertainty(cm, t.rid)[key]),
   });
   const cols = [
     { label: 'Team', value: (t) => t.row.team.name, render: (t) => withClinch(cm, t.rid, teamCell(model, season, t.rid)), cls: 'team-col' },
     { label: 'Record', value: (t) => t.row.wins, render: (t) => fmt.rec(t.row.recW, t.row.recL, t.row.recT), cls: 'num' },
     { label: 'PF', value: (t) => t.row.pf.toFixed(2), render: (t) => fmt.pts1(t.row.pf), cls: 'num' },
-    pctCol('Playoffs', (t) => t.playoffs, `Chance to finish in the top ${sim.P}`),
-    sim.byes > 0 && pctCol('Bye', (t) => t.bye, `Chance to earn a first-round bye (top ${sim.byes})`),
-    pctCol('#1 seed', (t) => t.top),
-    sim.hasDivs && pctCol('Win div', (t) => t.div, 'Chance to win the division'),
-    pctCol('Final', (t) => t.final, 'Chance to reach the championship game'),
-    pctCol('Title', (t) => t.title, 'Chance to win the championship', 'gold'),
-    pctCol(sim.toilet ? 'Last 🚽' : 'Last', (t) => t.last, sim.toilet ? 'Chance to lose the toilet bowl and finish last' : 'Chance to finish last in the regular season', 'bad'),
+    pctCol('Playoffs', 'playoffs', `Chance to finish in the top ${sim.P}`),
+    sim.byes > 0 && pctCol('Bye', 'bye', `Chance to earn a first-round bye (top ${sim.byes})`),
+    pctCol('#1 seed', 'top'),
+    sim.hasDivs && pctCol('Win div', 'div', 'Chance to win the division'),
+    pctCol('Final', 'final', 'Chance to reach the championship game'),
+    pctCol('Title', 'title', 'Chance to win the championship', 'gold'),
+    pctCol(sim.toilet ? 'Last 🚽' : 'Last', 'last', sim.toilet ? 'Chance to lose the toilet bowl and finish last' : 'Chance to finish last in the regular season', 'bad'),
     { label: 'Avg seed', value: (t) => t.avgSeed.toFixed(2), render: (t) => t.avgSeed.toFixed(1), cls: 'num' },
     sim.nextWeek && {
       label: `Wk ${sim.nextWeek}: win / loss`, cls: 'num', title: `Playoff odds if the team wins vs. loses its Week ${sim.nextWeek} game`,
       value: (t) => (t.ifW ?? 0) - (t.ifL ?? 0),
-      render: (t) => (t.ifW == null && t.ifL == null ? '—' : html`<span class="good">${fmt.pct(t.ifW ?? t.playoffs)}</span> / <span class="bad">${fmt.pct(t.ifL ?? t.playoffs)}</span>`),
+      render: (t) => (t.ifW == null && t.ifL == null ? '—' : html`<span class="good">${oddsPct(t.ifW ?? t.playoffs)}</span> / <span class="bad">${oddsPct(t.ifL ?? t.playoffs)}</span>`),
     },
   ].filter(Boolean);
 

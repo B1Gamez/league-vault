@@ -1,6 +1,7 @@
 import { html, raw, fmt, teamCell, empty } from '../ui.js';
 import { memo, seasonStandings, lastPlaceOf } from '../stats.js';
 import { simulateSeason } from '../sim.js';
+import { clinchMap, oddsPct } from '../clinch.js';
 import { loadConfig, loadConstitution, markdown } from '../content.js';
 
 const STATUS = { completed: ['good', 'Completed'], pending: ['live', 'Pending'], 'in progress': ['playoff', 'In progress'] };
@@ -18,7 +19,7 @@ export async function leagueView(ctx) {
     const bottom = [...sim.teams].sort((a, b) => b.last - a.last).filter((t) => t.last > 0).slice(0, 4);
     watch = html`<section class="card"><h3>🚽 Last-place watch · ${cur.year}</h3>
       <ol class="rank-list">${bottom.map(
-        (t) => html`<li><span class="rk"></span><div class="rl-main">${teamCell(model, cur, t.rid, { size: 'sm' })}</div><div class="rl-val">${fmt.pct(t.last)}<small>${fmt.rec(t.row.recW, t.row.recL, t.row.recT)}</small></div></li>`
+        (t) => html`<li><span class="rk"></span><div class="rl-main">${teamCell(model, cur, t.rid, { size: 'sm' })}</div><div class="rl-val">${oddsPct(t.last, { no: !!clinchMap(model, cur).get(t.rid)?.playoffs })}<small>${fmt.rec(t.row.recW, t.row.recL, t.row.recT)}</small></div></li>`
       )}</ol><p class="note">${sim.toilet
         ? `Chance of losing the toilet bowl and finishing last, from 10,000 simulations of the rest of the season. The ${sim.N - sim.P} non-playoff teams play the toilet bowl, and the lower score advances.`
         : 'Chance of finishing last in the regular season, from the playoff-odds simulation.'}</p></section>`;

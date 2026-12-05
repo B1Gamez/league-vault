@@ -3,7 +3,7 @@
 import { html, fmt, avatar } from '../ui.js';
 import { seasonStandings } from '../stats.js';
 import { pairUp } from '../league.js';
-import { clinchMap } from '../clinch.js';
+import { clinchMap, oddsPct } from '../clinch.js';
 
 const gbText = (d) => (d <= 0 ? 'Tied' : `${Number.isInteger(d) ? d : d.toFixed(1)} GB`);
 
@@ -41,7 +41,7 @@ export function huntSection(model, season, sim) {
   const done = rest.filter((r) => cm.get(r.rid)?.eliminated);
   const clinched = holding.filter((r) => cm.get(r.rid)?.playoffs).length;
 
-  const bar = (p) => html`<div class="hunt-bar" role="img" aria-label="${fmt.pct(p)} playoff odds"><span style="width:${Math.round(p * 100)}%"></span></div>`;
+  const bar = (p) => html`<div class="hunt-bar" role="img" aria-label="${oddsPct(p)} playoff odds"><span style="width:${Math.round(p * 100)}%"></span></div>`;
   const next = (rid) => (opp.has(rid) ? html`<div class="hunt-next">Wk ${sim.nextWeek}: vs ${name(opp.get(rid))}</div>` : '');
 
   const inCard = (r) => {
@@ -59,7 +59,7 @@ export function huntSection(model, season, sim) {
         <div class="hunt-name">${name(r.rid)}</div>
         <div class="hunt-meta">${fmt.rec(r.recW, r.recL, r.recT)} · ${fmt.pts1(r.pf)} PF</div>
         <div class="hunt-tags">${tags}</div>
-        ${s?.playoffs ? '' : html`<div class="hunt-odds">${bar(p)}<strong>${fmt.pct(p)}</strong></div>`}
+        ${s?.playoffs ? '' : html`<div class="hunt-odds">${bar(p)}<strong>${oddsPct(p)}</strong></div>`}
         ${next(r.rid)}
       </div>
     </a>`;
@@ -72,7 +72,7 @@ export function huntSection(model, season, sim) {
       <div class="hunt-body">
         <div class="hunt-name">${name(r.rid)}</div>
         <div class="hunt-meta">${fmt.rec(r.recW, r.recL, r.recT)} · <strong>${gbText(cut.wins - r.wins)}</strong></div>
-        <div class="hunt-odds">${bar(p)}<strong>${fmt.pct(p)}</strong></div>
+        <div class="hunt-odds">${bar(p)}<strong>${oddsPct(p)}</strong></div>
         ${next(r.rid)}
       </div>
     </a>`;
@@ -98,7 +98,7 @@ export function huntSection(model, season, sim) {
       ? html`<div class="hunt-gotw"><span class="hunt-gotw-icon">🔥</span><div><b>Game of the week · Wk ${sim.nextWeek}</b>
           <div class="hunt-stakes">${[gotw.a, gotw.b].map((r) => {
             const t = odds.get(r);
-            return html`<div>${av(r, 'sm')}<span class="hunt-stake-name">${name(r)}</span><span><span class="good">${fmt.pct(t.ifW)}</span> with a win · <span class="bad">${fmt.pct(t.ifL)}</span> with a loss</span></div>`;
+            return html`<div>${av(r, 'sm')}<span class="hunt-stake-name">${name(r)}</span><span><span class="good">${oddsPct(t.ifW)}</span> with a win · <span class="bad">${oddsPct(t.ifL)}</span> with a loss</span></div>`;
           })}</div></div></div>`
       : ''}
 

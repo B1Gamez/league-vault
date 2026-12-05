@@ -188,3 +188,33 @@ export function clinchLegend(map) {
   if (!map.size) return '';
   return html`<p class="note"><span class="badge clinch">✓</span> clinched (in every remaining outcome, even losing all points tiebreakers) · <span class="badge elim">✗</span> eliminated (can't reach the playoffs in any outcome).</p>`;
 }
+
+/**
+ * Odds as text. Only says 100% / 0% when the outcome is mathematically certain
+ * (yes / no); a simulation that never saw it happen shows >99.9% / <0.1%.
+ */
+export function oddsPct(p, { yes = false, no = false } = {}) {
+  if (yes) return '100%';
+  if (no) return '0%';
+  if (p == null || Number.isNaN(p)) return '—';
+  if (p >= 0.999) return '>99.9%';
+  if (p > 0.99) return `${(Math.floor(p * 1000) / 10).toFixed(1)}%`;
+  if (p <= 0.001) return '<0.1%';
+  if (p < 0.01) return `${(Math.ceil(p * 1000) / 10).toFixed(1)}%`;
+  return `${Math.round(p * 100)}%`;
+}
+
+/** What's mathematically settled for a team, per odds column. */
+export function oddsCertainty(map, rid) {
+  const s = map.get(rid) || {};
+  const out = !!s.eliminated;
+  return {
+    playoffs: { yes: !!s.playoffs, no: out },
+    bye: { yes: !!(s.bye || s.top), no: out },
+    top: { yes: !!s.top, no: out },
+    div: { yes: !!s.division, no: out },
+    final: { no: out },
+    title: { no: out },
+    last: { no: !!s.playoffs },
+  };
+}
