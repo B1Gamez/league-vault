@@ -489,3 +489,50 @@ th.sticky-col { z-index: 2; }
   .round { min-width: 200px; width: 200px; }
   td.team-col { max-width: 170px; }
 }
+
+/* In the Hunt board (playoffs page, regular season) */
+.hunt-hero { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px; padding: 18px 20px; border-radius: 16px; margin-bottom: 14px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, var(--surface)), var(--surface)); border: 1px solid var(--border); }
+.hunt-hero h2 { margin: 2px 0 0; font-size: 1.7rem; letter-spacing: -.01em; }
+.hunt-kicker { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+.hunt-stats { display: flex; gap: 18px; flex-wrap: wrap; }
+.hunt-stats div { display: flex; flex-direction: column; align-items: center; min-width: 44px; }
+.hunt-stats b { font-size: 1.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.hunt-stats span { font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-top: 4px; }
+.hunt-gotw { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: 12px; margin-bottom: 14px; font-size: .9rem;
+  background: color-mix(in srgb, var(--gold) 12%, transparent); border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent); }
+.hunt-lane-title { display: flex; align-items: center; gap: 8px; font-size: .8rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 16px 0 10px; }
+.hunt-lane-title .dot { width: 10px; height: 10px; border-radius: 50%; }
+.dot.in { background: var(--good); } .dot.chase { background: var(--gold); } .dot.out { background: var(--bad); }
+.hunt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.hunt-card { min-width: 0; position: relative; display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); color: inherit; text-decoration: none; transition: transform .12s, border-color .12s; }
+.hunt-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.hunt-card.in { border-left: 4px solid var(--good); }
+.hunt-card.chase { border-left: 4px solid var(--gold); }
+.hunt-card.locked { background: linear-gradient(135deg, color-mix(in srgb, var(--good) 12%, var(--surface)), var(--surface)); }
+.hunt-seed { position: absolute; top: 8px; right: 12px; font-size: 1.6rem; font-weight: 800; color: color-mix(in srgb, var(--text) 18%, transparent); font-variant-numeric: tabular-nums; }
+.hunt-seed::before { content: '#'; font-size: .9rem; vertical-align: top; }
+.hunt-body { min-width: 0; flex: 1; }
+.hunt-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 34px; }
+.hunt-meta { font-size: .82rem; color: var(--muted); margin-top: 2px; }
+.hunt-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.hunt-tags:empty { display: none; }
+.hunt-odds { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: .85rem; }
+.hunt-bar { flex: 1; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.hunt-bar span { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+.hunt-card.chase .hunt-bar span { background: var(--gold); }
+.hunt-next { font-size: .75rem; color: var(--muted); margin-top: 6px; }
+.hunt-cut { display: flex; align-items: center; gap: 10px; margin: 18px 0 4px; color: var(--accent); font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.hunt-cut::before, .hunt-cut::after { content: ''; flex: 1; border-top: 2px dashed var(--accent); }
+.hunt-out { display: flex; flex-wrap: wrap; gap: 8px; }
+.hunt-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 5px; border-radius: 999px; background: var(--surface-2); font-size: .82rem; opacity: .7; text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--bad) 60%, transparent); }
+@media (max-width: 760px) {
+  .hunt-hero { padding: 14px; }
+  .hunt-hero h2 { font-size: 1.4rem; }
+  .hunt-stats { gap: 12px; width: 100%; justify-content: space-between; }
+  .hunt-grid { grid-template-columns: 1fr; }
+}
+.hunt-gotw-icon { font-size: 1.2rem; line-height: 1.2; }
+.hunt-stakes { display: grid; gap: 6px; margin-top: 8px; }
+.hunt-stakes > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: .85rem; }
+.hunt-stake-name { font-weight: 600; margin-right: 4px; }

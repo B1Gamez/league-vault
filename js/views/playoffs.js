@@ -5,6 +5,7 @@ import { lineChart } from '../charts.js';
 import { pairUp } from '../league.js';
 import { clinchMap, withClinch, isEliminated, clinchLegend } from '../clinch.js';
 import { actualBracket, projectedBracket, renderBracket } from '../bracket.js';
+import { huntSection } from './hunt.js';
 
 const SIMS = 10000;
 
@@ -48,7 +49,7 @@ function oddsSection(model, season, sim) {
 
   const weeksLeft = sim.remaining;
   return html`
-    <section class="section" style="margin-top:0">
+    <section class="section">
       <div class="section-head"><h2>Playoff odds</h2><span class="note">${SIMS.toLocaleString()} simulations · ${weeksLeft} regular-season week${weeksLeft === 1 ? '' : 's'} left (through Week ${sim.regEnd})</span></div>
       ${table(cols, sim.teams, { cls: 'odds', rowCls: (t) => [t === sim.teams[sim.P - 1] ? 'cutline' : '', isEliminated(cm, t.rid) ? 'out' : ''].join(' ') })}
       ${clinchLegend(cm)}
@@ -117,6 +118,7 @@ export function playoffsView(ctx, [yearParam]) {
   } else if (!regDone) {
     const key = `sim:${season.year}:${season.completedThrough}`;
     const sim = memo(model, key, () => simulateSeason(season, SIMS));
+    parts.push(huntSection(model, season, sim));
     parts.push(oddsSection(model, season, sim));
     // Prefer Sleeper's own provisional bracket (it applies the league's exact
     // tiebreakers); fall back to building one from our standings.
