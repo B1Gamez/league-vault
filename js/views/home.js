@@ -7,6 +7,37 @@ import { clinchMap, withClinch, isEliminated, clinchLegend } from '../clinch.js'
 import { inPlayoffs, playoffsSection, spotlightSection } from './spotlight.js';
 import { loadPlayers } from '../extras.js';
 import { loadConfig } from '../content.js';
+import { gameOfTheWeek, newsletter } from '../newsletter.js';
+import { currentSim } from './newsletter.js';
+import { pregameWinProb } from '../sim.js';
+
+function gotwCard(model, season, week, g) {
+  const name = (r) => season.rosters.get(r)?.name ?? '?';
+  const st = seasonStandings(season);
+  const row = (r) => st.find((x) => x.rid === r);
+  const live = g.x.p > 0 || g.y.p > 0;
+  const pA = pregameWinProb(season, g.a, g.b, week).pA;
+  const side = (r, e, p) => {
+    const t = season.rosters.get(r);
+    const rr = row(r);
+    return html`<a class="gotw-team" href="#/manager/${encodeURIComponent(t?.owner)}">
+      ${avatar(t?.avatar || model.owners.get(t?.owner)?.avatar, t?.name, 'lg')}
+      <span class="gotw-name">${name(r)}</span>
+      <span class="gotw-meta">${week < season.playoffStart && rr ? `${fmt.rec(rr.recW, rr.recL, rr.recT)} · #${rr.seed}` : ''}</span>
+      ${live ? html`<span class="gotw-pts">${fmt.pts(e.p)}</span>` : html`<span class="gotw-pct">${Math.round(p * 100)}%</span>`}
+    </a>`;
+  };
+  const ta = season.rosters.get(g.a);
+  const tb = season.rosters.get(g.b);
+  return html`<section class="section gotw card">
+    <div class="gotw-kicker">🔥 Game of the Week · Week ${week}${g.kind.label ? ` · ${g.kind.label}` : ''}${live ? html` <span class="badge live">Live</span>` : ''}</div>
+    <div class="gotw-teams">${side(g.a, g.x, pA)}<span class="gotw-vs">vs</span>${side(g.b, g.y, 1 - pA)}</div>
+    <div class="gotw-bar" role="img" aria-label="Pregame win probability: ${name(g.a)} ${Math.round(pA * 100)}%, ${name(g.b)} ${Math.round((1 - pA) * 100)}%"><span style="width:${(pA * 100).toFixed(1)}%"></span><span></span></div>
+    <div class="gotw-barlabel"><span>${Math.round(pA * 100)}%</span><span>${live ? 'Pregame win probability' : 'Win probability'}</span><span>${Math.round((1 - pA) * 100)}%</span></div>
+    <p class="gotw-why">${g.why.join(' ')}</p>
+    <div class="gotw-links"><a href="#/h2h/${encodeURIComponent(ta?.owner)}/${encodeURIComponent(tb?.owner)}">Head-to-head history →</a><a href="#/matchup/${season.year}/${week}/${g.a}">Lineups →</a></div>
+  </section>`;
+}
 
 export function seriesText(model, a, b, rec) {
   if (!rec || rec.w + rec.l + rec.t === 0) return 'First meeting';
@@ -63,6 +94,9 @@ export async function homeView(ctx, _params, query = {}) {
   const firstSeason = model.seasons[0]?.year;
   const lastWk = latestFinalWeek(model);
   const alerts = lastWk ? memo(model, `alerts:${lastWk.year}:${lastWk.week}`, () => weekAlerts(model, lastWk.year, lastWk.week)) : [];
+  const gotw = wk && pairs.length ? memo(model, `gotw:${cur.year}:${wk}:${cur.completedThrough}`, () => gameOfTheWeek(model, cur, wk, currentSim(model, cur))) : null;
+  const nlSeason = lastWk ? model.season(lastWk.year) : null;
+  const nl = nlSeason ? memo(model, `nl-teaser:${lastWk.year}:${lastWk.week}:${nlSeason.completedThrough}`, () => newsletter(model, nlSeason, lastWk.week, null)) : null;
 
   const tiles = [
     champSeason
@@ -92,6 +126,17 @@ export async function homeView(ctx, _params, query = {}) {
       ${banner}
 
       <div class="grid grid-tiles ${banner ? 'section' : ''}">${tiles}</div>
+
+      ${gotw ? gotwCard(model, cur, wk, gotw) : ''}
+
+      ${nl
+        ? html`<a class="section card nl-teaser" href="#/newsletter/${lastWk.year}/${lastWk.week}">
+            <div class="nl-teaser-kicker">📰 The Week ${lastWk.week} Newsletter</div>
+            <div class="nl-teaser-head">${nl.headline}</div>
+            ${nl.lede[0] ? html`<p>${nl.lede[0]}</p>` : ''}
+            <span class="nl-teaser-cta">Read every game recap and the Week ${lastWk.week + 1} preview →</span>
+          </a>`
+        : ''}
 
       ${lastWk
         ? html`<section class="section card">

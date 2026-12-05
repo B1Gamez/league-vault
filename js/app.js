@@ -15,6 +15,7 @@ import { tradesView } from './views/trades.js';
 import { draftsView } from './views/drafts.js';
 import { leagueView } from './views/league.js';
 import { matchupView } from './views/matchup.js';
+import { newsletterView } from './views/newsletter.js';
 import { loadConfig } from './content.js';
 
 const STORE_KEY = 'lv:leagueId';
@@ -29,6 +30,7 @@ const routes = [
   { re: /^\/drafts(?:\/(\d+))?$/, view: draftsView, tab: 'drafts' },
   { re: /^\/league$/, view: leagueView, tab: 'league' },
   { re: /^\/matchup\/(\d{4})\/(\d{1,2})\/(\d+)$/, view: matchupView, tab: 'weekly' },
+  { re: /^\/newsletter(?:\/(\d{4}))?(?:\/(\d{1,2}))?$/, view: newsletterView, tab: 'weekly' },
   { re: /^\/h2h$/, view: h2hView, tab: 'h2h' },
   { re: /^\/h2h\/([^/]+)\/([^/]+)$/, view: h2hDetailView, tab: 'h2h' },
   { re: /^\/records$/, view: recordsView, tab: 'records' },

@@ -120,7 +120,7 @@ export async function weeklyView(ctx, [yearParam, weekParam]) {
       ${recap
         ? html`<section class="card recap">
             <div class="section-head" style="margin-bottom:6px"><h3 style="margin:0">📝 Weekly recap</h3>
-              <div class="controls"><button class="btn secondary" type="button" id="copy-recap">Copy text</button><button class="btn" type="button" id="share-recap">Share image</button></div></div>
+              <div class="controls"><a class="btn secondary" href="#/newsletter/${season.year}/${week}">📰 Full newsletter</a><button class="btn secondary" type="button" id="copy-recap">Copy text</button><button class="btn" type="button" id="share-recap">Share image</button></div></div>
             ${recap.paragraphs.map((p) => html`<p>${p}</p>`)}
           </section>`
         : ''}
