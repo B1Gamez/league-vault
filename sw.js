@@ -1,6 +1,6 @@
 // Network-first service worker: keeps the app installable and usable offline
 // without ever serving stale code when the network is available.
-const CACHE = 'league-vault-shell-v4';
+const CACHE = 'league-vault-shell-v5';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) =>

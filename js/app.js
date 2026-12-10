@@ -17,6 +17,7 @@ import { leagueView } from './views/league.js';
 import { matchupView } from './views/matchup.js';
 import { newsletterView } from './views/newsletter.js';
 import { loadConfig } from './content.js';
+import { pollsView } from './views/polls.js';
 
 const STORE_KEY = 'lv:leagueId';
 const $app = document.getElementById('app');
@@ -29,6 +30,7 @@ const routes = [
   { re: /^\/trades$/, view: tradesView, tab: 'trades' },
   { re: /^\/drafts(?:\/(\d+))?$/, view: draftsView, tab: 'drafts' },
   { re: /^\/league$/, view: leagueView, tab: 'league' },
+  { re: /^\/polls$/, view: pollsView, tab: 'polls' },
   { re: /^\/matchup\/(\d{4})\/(\d{1,2})\/(\d+)$/, view: matchupView, tab: 'weekly' },
   { re: /^\/newsletter(?:\/(\d{4}))?(?:\/(\d{1,2}))?$/, view: newsletterView, tab: 'weekly' },
   { re: /^\/h2h$/, view: h2hView, tab: 'h2h' },
@@ -104,7 +106,7 @@ function paintHeader() {
   }
 }
 
-const MORE_TABS = new Set(['h2h', 'records', 'trades', 'drafts', 'history', 'managers', 'league', 'settings']);
+const MORE_TABS = new Set(['h2h', 'records', 'trades', 'drafts', 'history', 'managers', 'polls', 'league', 'settings']);
 const moreSheet = document.getElementById('more-sheet');
 const moreBtn = document.getElementById('more-btn');
 function setMore(open) {

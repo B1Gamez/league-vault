@@ -11,6 +11,7 @@ import { gameOfTheWeek, newsletter } from '../newsletter.js';
 import { currentSim } from './newsletter.js';
 import { pregameWinProb } from '../sim.js';
 import { topScorersSection } from './topScorers.js';
+import { pollsHomeSection } from './polls.js';
 
 function gotwCard(model, season, week, g) {
   const name = (r) => season.rosters.get(r)?.name ?? '?';
@@ -127,6 +128,8 @@ export async function homeView(ctx, _params, query = {}) {
       ${banner}
 
       <div class="grid grid-tiles ${banner ? 'section' : ''}">${tiles}</div>
+
+      ${preview ? '' : pollsHomeSection(model)}
 
       ${gotw ? gotwCard(model, cur, wk, gotw) : ''}
 

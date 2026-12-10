@@ -1,5 +1,6 @@
 {
   "leagueId": "1313300052894052352",
+  "pollsApi": "https://league-vault-polls.fancy-brook-0380.workers.dev",
   "punishment": {
     "current": "Write this season's last-place punishment here (edit content/league.json).",
     "decidedBy": "Loser of the toilet bowl"
