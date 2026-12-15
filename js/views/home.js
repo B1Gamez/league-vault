@@ -93,6 +93,8 @@ export async function homeView(ctx, _params, query = {}) {
   const wk = model.liveWeek;
   const pairs = wk ? pairUp(cur.weeks[wk]) : [];
   const isPlayoffWeek = wk && wk >= cur.playoffStart;
+  // Playoff teams with no game this week (first-round byes).
+  const byes = isPlayoffWeek ? [...cur.playoffRids].filter((r) => !pairs.some(([x, y]) => x.r === r || y.r === r)).sort((a, b) => (standings.find((s) => s.rid === a)?.seed ?? 99) - (standings.find((s) => s.rid === b)?.seed ?? 99)) : [];
   const firstSeason = model.seasons[0]?.year;
   const lastWk = latestFinalWeek(model);
   const alerts = lastWk ? memo(model, `alerts:${lastWk.year}:${lastWk.week}`, () => weekAlerts(model, lastWk.year, lastWk.week)) : [];
@@ -155,6 +157,7 @@ export async function homeView(ctx, _params, query = {}) {
         ? html`<section class="section">
             <div class="section-head"><h2>Week ${wk} matchups ${isPlayoffWeek ? html`<span class="badge playoff">Playoffs</span>` : ''}</h2><span class="note">Scores update when you refresh</span></div>
             <div class="grid grid-2">${pairs.map((p) => matchupCard(model, cur, wk, p, h2h))}</div>
+            ${byes.length ? html`<p class="note" style="margin-top:10px">On a bye: ${byes.map((r) => cur.rosters.get(r)?.name).join(', ')}</p>` : ''}
           </section>`
         : ''}
 

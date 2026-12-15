@@ -202,6 +202,60 @@ export function mainBracketIds(entries) {
   return ids;
 }
 
+/**
+ * Sleeper sometimes leaves out the "winner of / loser of" links, e.g. a bye
+ * team's semifinal shows only the bye team. Fill a missing link from the
+ * previous round when the match-up is unambiguous: empty slots of the round's
+ * bracket games take that round's unclaimed winners, in match order, and empty
+ * placement games take its unclaimed losers.
+ */
+export function linkBracket(entries) {
+  const out = entries.map((e) => ({ ...e }));
+  const R = Math.max(0, ...out.map((e) => e.r || 0));
+  for (let r = 2; r <= R; r++) {
+    const prev = out.filter((e) => e.r === r - 1 && !e.p).sort((a, b) => a.m - b.m);
+    const here = out.filter((e) => e.r === r).sort((a, b) => a.m - b.m);
+    for (const kind of ['w', 'l']) {
+      const games = here.filter((e) => (kind === 'w' ? !e.p : e.p));
+      const claimed = new Set(games.flatMap((e) => [e.t1_from?.[kind], e.t2_from?.[kind]]).filter((x) => x != null));
+      // A known winner (or loser) already sitting in this round claims its match too.
+      for (const p of prev) {
+        const t = p[kind];
+        if (t != null && games.some((e) => e.t1 === t || e.t2 === t)) claimed.add(p.m);
+      }
+      const open = prev.filter((p) => !claimed.has(p.m));
+      const slots = games.flatMap((e) => ['t1', 't2'].filter((k) => typeof e[k] !== 'number' && !e[`${k}_from`]).map((k) => [e, k]));
+      if (!slots.length || slots.length !== open.length) continue;
+      slots.forEach(([e, k], i) => (e[`${k}_from`] = { [kind]: open[i].m }));
+    }
+  }
+  return out;
+}
+
+/**
+ * Before a playoff week is played, Sleeper can still hold placeholder pairings
+ * from the regular-season schedule. Re-pair those weeks from the brackets.
+ * Teams with no bracket game that week (byes) get no match-up.
+ */
+function pairPlayoffWeeks(season) {
+  const brackets = [season.winners, season.losers].map((b) => ({ b, R: Math.max(0, ...b.map((e) => e.r || 0)) }));
+  for (let w = season.playoffStart; w < season.weeks.length; w++) {
+    if (w <= season.completedThrough) continue;
+    const ids = new Map();
+    brackets.forEach(({ b, R }, bi) => {
+      for (const e of b) {
+        if (typeof e.t1 !== 'number' || typeof e.t2 !== 'number') continue;
+        if (!weeksForRound(season, e.r, R).includes(w)) continue;
+        const id = (bi + 1) * 100 + e.m;
+        ids.set(e.t1, id);
+        ids.set(e.t2, id);
+      }
+    });
+    if (!ids.size) continue;
+    season.weeks[w] = (season.weeks[w] || []).map((e) => ({ ...e, m: ids.get(e.r) ?? null }));
+  }
+}
+
 function samePair(e, a, b) {
   return (e.t1 === a && e.t2 === b) || (e.t1 === b && e.t2 === a);
 }
@@ -271,7 +325,9 @@ function lastPlace(season) {
 
 function buildModel(leagueId, raw, state) {
   const owners = new Map();
-  const seasons = raw.map(({ lg, users, rosters, winners, losers, weeks }) => {
+  const seasons = raw.map(({ lg, users, rosters, winners: rawW, losers: rawL, weeks }) => {
+    const winners = linkBracket(rawW);
+    const losers = linkBracket(rawL);
     const s = lg.settings || {};
     const year = Number(lg.season);
     const userMap = new Map(users.map((u) => [u.id, u]));
@@ -327,6 +383,7 @@ function buildModel(leagueId, raw, state) {
     season.playoffRids = season.regularDone
       ? new Set(winners.flatMap((e) => [e.t1, e.t2]).filter((x) => typeof x === 'number'))
       : new Set();
+    if (season.regularDone) pairPlayoffWeeks(season);
     season.games = buildGames(season);
     season.started = season.games.some((g) => g.final);
     Object.assign(season, lastPlace(season));
