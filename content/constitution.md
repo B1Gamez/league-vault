@@ -42,7 +42,7 @@
 
 ## 6. Payouts
 From the $200 pot:
-1. **Champion:** $140
+1. **Champion:** $140 + the championship ring
 2. **Runner-up:** $40
 3. **3rd place:** $20 (their buy-in back)
 
